@@ -2,9 +2,9 @@
 
 The Fortnite Item Shop on the web. See the current rotation, V-Bucks prices, and when items last appeared.
 
-**[Open the shop](https://kaloed0303.github.io/nutella-shop/)** · [Русский](README.md)
+**[Open the shop](https://cool3ma.github.io/nutella-shop/)** · [Русский](README.md)
 
-[![Nutella Shop storefront with search, filters, and prices](.github/readme/shop.png)](https://kaloed0303.github.io/nutella-shop/)
+[![Nutella Shop storefront with search, filters, and prices](.github/readme/shop.png)](https://cool3ma.github.io/nutella-shop/)
 
 ## Features
 
