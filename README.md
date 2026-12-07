@@ -2,9 +2,9 @@
 
 Магазин Fortnite в браузере. Текущая ротация, цены в V-Bucks и история появления предметов.
 
-**[Открыть магазин](https://kaloed0303.github.io/nutella-shop/)** · [English](README.en.md)
+**[Открыть магазин](https://cool3ma.github.io/nutella-shop/)** · [English](README.en.md)
 
-[![Витрина Nutella Shop с поиском, фильтрами и ценами](.github/readme/shop.png)](https://kaloed0303.github.io/nutella-shop/)
+[![Витрина Nutella Shop с поиском, фильтрами и ценами](.github/readme/shop.png)](https://cool3ma.github.io/nutella-shop/)
 
 ## Что можно посмотреть
 
