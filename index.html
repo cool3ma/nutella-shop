@@ -213,15 +213,17 @@ option { background: var(--surface); color: var(--text); }
 .card { position: relative; min-width: 0; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); }
 .card:focus-within { border-color: #ab8064; }
 .card-body[data-open] { touch-action: manipulation; }
-@media (hover: hover) and (pointer: fine) {
-  .app-ready .card:hover { border-color: #ab8064; box-shadow: 0 4px 12px #100e0c52; }
+@media (any-hover: hover) and (any-pointer: fine) {
+  .app-ready .card { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  .app-ready .card-info { border-radius: 0 0 3px 3px; transition: background-color 160ms ease; }
+  .app-ready .card:hover { border-color: #d29d77; box-shadow: 0 5px 15px #100e0c80; }
+  .app-ready .card:hover .card-info { background-color: #403127; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .app-ready .card { transition: border-color 160ms ease, box-shadow 160ms ease; }
-  .card-body[data-open] .art img { transition: transform 180ms ease-out; }
+  .card-body[data-open] .art img { transition: transform 210ms ease-out; }
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .card-body[data-open]:hover .art img { transform: scale(1.035); }
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .app-ready .card:hover .art img { transform: translateY(-2px) scale(1.065); }
 }
 @media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
   .card-body[data-pressed] .art img { transform: scale(.965); transition-duration: 65ms; }
@@ -363,6 +365,10 @@ summary { cursor: pointer; color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+@media (prefers-reduced-motion: reduce) and (any-hover: hover) and (any-pointer: fine) {
+  /* Keep the color fade while the artwork stays still. */
+  .app-ready .card-info { transition: background-color 160ms ease !important; }
 }
 
 @font-face {
