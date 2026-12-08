@@ -211,7 +211,21 @@ option { background: var(--surface); color: var(--text); }
 .lookup-status { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
 .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; }
 .card { position: relative; min-width: 0; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); }
-.app-ready .card:hover, .card:focus-within { border-color: #8b5a68; }
+.card:focus-within { border-color: #ab8064; }
+.card-body[data-open] { touch-action: manipulation; }
+@media (hover: hover) and (pointer: fine) {
+  .app-ready .card:hover { border-color: #ab8064; box-shadow: 0 4px 12px #100e0c52; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-ready .card { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  .card-body[data-open] .art img { transition: transform 180ms ease-out; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card-body[data-open]:hover .art img { transform: scale(1.035); }
+}
+@media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .card-body[data-pressed] .art img { transform: scale(.965); transition-duration: 65ms; }
+}
 .card-body { text-align: left; background: none; padding: 0; width: 100%; height: 100%; border: 0; display: flex; flex-direction: column; border-radius: inherit; }
 .art { width: 100%; aspect-ratio: 1.24; position: relative; overflow: hidden; display: grid; place-items: center; border-radius: 3px 3px 0 0; background: #464046; background: radial-gradient(ellipse at 50% 78%, #fff2, transparent 68%), color-mix(in srgb, var(--tone, #685447) 55%, #453830); }
 .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -3650,6 +3664,18 @@ document.addEventListener('error', event => {
     image.hidden = true;
   }
 }, true);
+const results = $('#results');
+results.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'mouse' || !event.isPrimary) return;
+  const card = event.target.closest('.card-body[data-open]');
+  if (card) card.dataset.pressed = '';
+});
+function releaseCard(event) {
+  if (event.isPrimary) event.target.closest('.card-body[data-pressed]')?.removeAttribute('data-pressed');
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  results.addEventListener(type, releaseCard);
+}
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
