@@ -219,14 +219,15 @@ option { background: var(--surface); color: var(--text); }
   .app-ready .card:hover { border-color: #d29d77; box-shadow: 0 5px 15px #100e0c80; }
   .app-ready .card:hover .card-info { background-color: #403127; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .card-body[data-open] .art img { transition: transform 210ms ease-out; }
+.card-motion-on .card-body[data-open] .art img {
+  /* The local card setting can override the reduced-motion duration. */
+  transition: transform var(--card-motion-duration, 210ms) ease-out !important;
 }
-@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .app-ready .card:hover .art img { transform: translateY(-2px) scale(1.065); }
+@media (any-hover: hover) and (any-pointer: fine) {
+  .card-motion-on .card:hover .art img { transform: translateY(-2px) scale(1.065); }
 }
-@media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .card-body[data-pressed] .art img { transform: scale(.965); transition-duration: 65ms; }
+@media (any-pointer: coarse) {
+  .card-motion-on .card-body[data-pressed] .art img { transform: scale(.965); --card-motion-duration: 65ms; }
 }
 .card-body { text-align: left; background: none; padding: 0; width: 100%; height: 100%; border: 0; display: flex; flex-direction: column; border-radius: inherit; }
 .art { width: 100%; aspect-ratio: 1.24; position: relative; overflow: hidden; display: grid; place-items: center; border-radius: 3px 3px 0 0; background: #464046; background: radial-gradient(ellipse at 50% 78%, #fff2, transparent 68%), color-mix(in srgb, var(--tone, #685447) 55%, #453830); }
@@ -267,6 +268,8 @@ option { background: var(--surface); color: var(--text); }
 .snapshot-group .grid { padding-top: 12px; }
 footer { color: var(--muted); border-top: 1px solid var(--border); margin-top: 36px; padding: 17px 0 25px; padding-bottom: max(25px, env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 11px; }
 footer a { text-underline-offset: 3px; }
+.motion-setting { display: inline-flex; align-items: center; gap: 8px; }
+.motion-setting select { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 5px; font: inherit; }
 dialog { padding: 0; width: min(702px, calc(100% - 24px)); max-height: 85vh; max-height: min(85dvh, 830px); border: 1px solid #514452; border-radius: 13px; background: var(--surface); color: var(--text); overscroll-behavior: contain; }
 dialog:not([open]) { display: none; }
 dialog.detail-fallback[open] { display: block; position: fixed; top: 50%; left: 50%; z-index: 10; margin: 0; transform: translate(-50%, -50%); overflow: auto; box-shadow: 0 0 0 100vmax #080711c8; }
@@ -2214,6 +2217,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </section>
     <footer>
       <span>Неофициальный каталог Fortnite</span>
+      <label class="motion-setting interactive-only">Анимация карточек
+        <select id="card-motion"><option value="auto">Как в системе</option><option value="on">Включена</option><option value="off">Выключена</option></select>
+      </label>
       <span><a href="https://fortnite-api.com/" target="_blank" rel="noopener noreferrer">Fortnite-API</a> <span aria-hidden="true">·</span> <a href="https://9ntyapi.com/developers" target="_blank" rel="noopener noreferrer">9NTY</a> <span aria-hidden="true">·</span> <a href="https://github.com/Fortnite-Datamining/Fortnite-Datamining#derived-data" target="_blank" rel="noopener noreferrer">Архив цен</a> <span aria-hidden="true">·</span> <a href="https://itemshop.gg/fortnite" target="_blank" rel="noopener noreferrer">Data from itemshop.gg</a></span>
     </footer>
   </main>
@@ -2598,6 +2604,33 @@ function read(key, fallback) {
 function write(key, data) {
   try { localStorage.setItem('rotatsiya.v1.' + key, JSON.stringify(data)); return true; }
   catch { return false; }
+}
+
+function initCardMotion() {
+  const control = $('#card-motion');
+  const system = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const url = new URL(location.href);
+  const saved = read('cardMotion', 'auto');
+  control.value = ['on', 'off'].includes(saved) ? saved : 'auto';
+  if (url.searchParams.get('card-motion') === 'on') {
+    control.value = 'on';
+    write('cardMotion', 'on');
+    url.searchParams.delete('card-motion');
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      history.replaceState(history.state, '', url.href);
+    }
+  }
+  function apply() {
+    const enabled = control.value === 'on' || (control.value === 'auto' && !system.matches);
+    document.documentElement.classList.toggle('card-motion-on', enabled);
+  }
+  control.addEventListener('change', () => {
+    write('cardMotion', control.value);
+    apply();
+  });
+  if (system.addEventListener) system.addEventListener('change', apply);
+  else system.addListener(apply);
+  apply();
 }
 
 const cachedShop = read('shop', null);
@@ -3787,6 +3820,7 @@ if (Array.isArray(storedArchive?.rows)) {
 }
 indexShop();
 render();
+initCardMotion();
 document.documentElement.classList.add('app-ready');
 loadShop();
 </script>
