@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#181715">
+  <meta name="theme-color" content="#201b18">
   <title>Nutella Shop · Fortnite</title>
   <style>
 @font-face {
@@ -136,13 +136,26 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html:not(.app-ready) .interactive-only, .app-ready .preview-only { display: none !important; }
-body { margin: 0; background: var(--background); color: var(--text); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #211c19;
+  background-image:
+    radial-gradient(#f4d3a813 .65px, transparent 1px),
+    radial-gradient(ellipse at 88% 18%, #4b2b28 0%, transparent 62%),
+    radial-gradient(ellipse at 9% 0%, #47382b 0%, transparent 63%),
+    linear-gradient(110deg, #28211d, #1d1a18 46%, #261e1b);
+  background-size: 5px 5px, 100% 800px, 100% 900px, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+}
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
 button { color: inherit; }
 a { color: inherit; }
 button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.top { border-bottom: 1px solid #2b2b34; padding-top: env(safe-area-inset-top, 0px); }
+.top { border-bottom: 1px solid #c9a48a33; background: #1b1715b8; padding-top: env(safe-area-inset-top, 0px); }
 .top-inner, .wrap { width: calc(100% - 76px); max-width: var(--width); margin-inline: auto; }
 .top-inner { min-height: 66px; display: flex; align-items: center; gap: 37px; }
 .brand { flex: none; background: none; padding: 0; border: 0; text-align: left; font-weight: 800; font-size: 23px; line-height: 1; letter-spacing: -.06em; }
