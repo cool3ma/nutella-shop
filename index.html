@@ -138,6 +138,8 @@
 html:not(.app-ready) .interactive-only, .app-ready .preview-only { display: none !important; }
 body {
   margin: 0;
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   background-color: #211c19;
   background-image:
@@ -150,6 +152,23 @@ body {
   color: var(--text);
   -webkit-text-size-adjust: 100%;
 }
+body::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(840px, 110vh);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 16% 34%, #b0865130, transparent 60%),
+    radial-gradient(ellipse at 87% 24%, #ab533744, transparent 66%);
+  opacity: .14;
+}
+.card-motion-on body::before {
+  /* The local motion switch controls this opacity-only effect. */
+  animation: paper-light 24s ease-in-out infinite alternate !important;
+}
+@keyframes paper-light { to { opacity: .72; } }
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
 button { color: inherit; }
@@ -233,12 +252,12 @@ option { background: var(--surface); color: var(--text); }
 .schedule p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 13px; overflow-wrap: anywhere; }
 .lookup-status { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
 .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; }
-.card { position: relative; min-width: 0; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); }
+.card { position: relative; min-width: 0; border-radius: 6px; background: #2a231f; border: 1px solid #675344; }
 .card:focus-within { border-color: #ab8064; }
 .card-body[data-open] { touch-action: manipulation; }
 @media (any-hover: hover) and (any-pointer: fine) {
   .app-ready .card { transition: border-color 160ms ease, box-shadow 160ms ease; }
-  .app-ready .card-info { border-radius: 0 0 3px 3px; transition: background-color 160ms ease; }
+  .app-ready .card-info { transition: background-color 160ms ease; }
   .app-ready .card:hover { border-color: #d29d77; box-shadow: 0 5px 15px #100e0c80; }
   .app-ready .card:hover .card-info { background-color: #403127; }
 }
@@ -254,27 +273,37 @@ option { background: var(--surface); color: var(--text); }
 }
 .card-body { text-align: left; background: none; padding: 0; width: 100%; height: 100%; border: 0; display: flex; flex-direction: column; border-radius: inherit; }
 .art { width: 100%; aspect-ratio: 1.24; position: relative; overflow: hidden; display: grid; place-items: center; border-radius: 3px 3px 0 0; background: #464046; background: radial-gradient(ellipse at 50% 78%, #fff2, transparent 68%), color-mix(in srgb, var(--tone, #685447) 55%, #453830); }
+.card .art {
+  border-radius: 5px 5px 0 0;
+  background: #554339;
+  background:
+    radial-gradient(ellipse at 50% 27%, #ffe1b124, transparent 72%),
+    linear-gradient(0deg, #281b1459, transparent 57%),
+    color-mix(in srgb, var(--tone, #685447) 57%, #51382b);
+}
 .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .art .album { width: 75%; height: 87%; margin: auto; border-radius: 4px; }
 .art .placeholder { color: #fff5; position: absolute; }
 .art .placeholder svg { width: 36px; height: 36px; }
 .art:has(img.loaded) .placeholder { visibility: hidden; }
-.card .saved-button { position: absolute; inset: 8px 8px auto auto; }
+.card .saved-button { position: absolute; inset: 8px 8px auto auto; background: #271d19ed; border-color: #e8c29b55; border-radius: 6px; }
+.card .saved-button:hover { background: #51372a; }
 .icon-button { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 8px; background: #181823df; border: 1px solid #ffffff29; color: var(--text); }
 .icon-button svg { width: 16px; height: 16px; }
 .icon-button:hover { background: #392d38; }
 .saved-button[aria-pressed="true"] { color: var(--accent); }
 .saved-button[aria-pressed="true"] svg { fill: currentColor; }
-.card-info { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px 12px; width: 100%; flex: 1; }
+.card-info { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px 12px; width: 100%; flex: 1; border-radius: 0 0 5px 5px; border-top: 1px solid #ab856340; }
 .item-type { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-info .item-type { color: #cbb197; }
 .item-name { font-size: 14px; line-height: 1.3; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 5px; overflow-wrap: anywhere; }
 .price { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-weight: 730; font-variant-numeric: tabular-nums; }
-.card-info .price { margin-top: auto; font-size: 17px; }
+.card-info .price { margin-top: auto; font-size: 17px; color: #f7e1bf; }
 .price small { color: var(--muted); font-size: 10px; }
-.card-price { display: flex; flex-direction: column; gap: 3px; margin-top: auto; min-height: 18px; }
+.card-price { display: flex; flex-direction: column; gap: 3px; margin-top: auto; min-height: 18px; padding-top: 6px; border-top: 1px solid #ab856340; }
 .card-price .muted { font-size: 11px; }
 .price img { width: 16px; height: 16px; }
-.price del { color: #b4aab7; font-size: .73em; font-weight: 550; margin-left: 2px; }
+.price del { color: #bdb1a5; font-size: .73em; font-weight: 550; margin-left: 2px; }
 .muted { color: var(--muted); font-weight: 500; font-size: 12px; }
 .more { display: flex; margin: 20px auto 0; min-height: 42px; }
 .empty { padding: 38px 18px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; }
@@ -302,7 +331,6 @@ footer a { text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .category-row { gap: 8px; }
   .motion-setting { padding-left: 8px; border-left: 1px solid var(--border); }
-  .motion-setting .wide-label { display: none; }
 }
 dialog { padding: 0; width: min(702px, calc(100% - 24px)); max-height: 85vh; max-height: min(85dvh, 830px); border: 1px solid #514452; border-radius: 13px; background: var(--surface); color: var(--text); overscroll-behavior: contain; }
 dialog:not([open]) { display: none; }
@@ -753,7 +781,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
       <div class="category-row">
         <div id="types" class="types" aria-label="Тип предмета"></div>
-        <label class="motion-setting"><span>Анимация<span class="wide-label"> карточек</span></span><input id="card-motion" type="checkbox" role="switch" aria-label="Анимация карточек" checked></label>
+        <label class="motion-setting" title="Анимация карточек и фона"><span>Анимация</span><input id="card-motion" type="checkbox" role="switch" aria-label="Анимация карточек и фона" checked></label>
       </div>
     </section>
     <section id="assortment" aria-label="Ассортимент">
