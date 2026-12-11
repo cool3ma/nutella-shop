@@ -326,6 +326,8 @@ summary { cursor: pointer; color: var(--accent); }
 .contents button { text-align: left; border: 1px solid var(--border); background: var(--background); border-radius: 5px; padding: 8px; font-size: 12px; }
 .contents button:hover { border-color: #8a6957; }
 .watch { text-decoration: none; margin-top: 7px; }
+.emote-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 5px; background: #100e0c; }
+.emote-player-links { display: flex; flex-wrap: wrap; gap: 7px 16px; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .toast { z-index: 5; position: fixed; bottom: 19px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid #775240; color: var(--text); padding: 8px 14px; border-radius: 6px; font-size: 13px; max-width: calc(100% - 20px); }
 @media (max-width: 1100px) {
   .top-inner, .wrap { width: calc(100% - 52px); }
@@ -2248,6 +2250,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <dialog id="detail" aria-labelledby="detail-title">
     <button id="close" class="close icon-button" aria-label="Закрыть" autofocus><span data-icon="close"></span></button>
     <div id="detail-content"></div>
+    <section class="detail-section emote-player" id="emote-player" aria-label="Видео эмоции" tabindex="-1" hidden>
+      <div id="emote-frame"></div>
+      <div class="emote-player-links">
+        <a id="emote-external" target="_blank" rel="noopener noreferrer">Открыть на YouTube ↗</a>
+        <a id="emote-backup" target="_blank" rel="noopener noreferrer" hidden>Превью на Radarnite ↗</a>
+      </div>
+    </section>
+    <div id="detail-more"></div>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
   <!--
@@ -3002,7 +3012,7 @@ function card(item) {
   </article>`;
 }
 const grid = items => `<div class="grid">${items.map(card).join('')}</div>`;
-const HERO_HOLD = 7500;
+const HERO_HOLD = 5000;
 const heroArt = $('#hero-art');
 const heroPause = $('#hero-pause');
 let heroPaused = read('heroPaused', false) === true;
@@ -3667,26 +3677,62 @@ function historyMarkup(item, record, current, containing) {
 
 // Supplement the public feeds when they have no showcase for a known emote.
 const emotePreviews = new Map([
-  ['item:eid_repetition', 'https://radarnite.com/item/emote/social-climber'],
-  ['item:eid_iconic', 'https://radarnite.com/item/emote/ma-ya-hi'],
-  ['item:eid_hotranchtilt', 'https://www.youtube.com/watch?v=jbbTHuxCqFY'],
-  ['item:eid_outlinelove', 'https://radarnite.com/item/emote/mother-of-dragons'],
-  ['item:eid_curbrestore', 'https://radarnite.com/item/emote/claim-the-throne'],
-  ['item:eid_sublime', 'https://radarnite.com/item/emote/looking-good'],
-  ['item:eid_hotranchpit', 'https://www.youtube.com/watch?v=DiJCKWRUFb0'],
-  ['item:eid_hotranchrip', 'https://www.youtube.com/watch?v=eNdOWcd6OGw'],
-  ['item:eid_landlubbers', 'https://www.youtube.com/watch?v=mwdkGUsG9GQ']
+  ['item:eid_repetition', { video: 'U-V7iK9UBE8', backup: 'social-climber' }],
+  ['item:eid_iconic', { video: 'y7TdWCKfskU', backup: 'ma-ya-hi' }],
+  ['item:eid_hotranchtilt', { video: 'jbbTHuxCqFY' }],
+  ['item:eid_outlinelove', { video: 'SyfFngz57xg', backup: 'mother-of-dragons' }],
+  ['item:eid_curbrestore', { video: 'E_PDsB0CP0Q', backup: 'claim-the-throne' }],
+  ['item:eid_sublime', { video: 'f4cSsA7G_fY', backup: 'looking-good' }],
+  ['item:eid_hotranchpit', { video: 'DiJCKWRUFb0' }],
+  ['item:eid_hotranchrip', { video: 'eNdOWcd6OGw' }],
+  ['item:eid_landlubbers', { video: 'mwdkGUsG9GQ' }]
 ]);
 
-function emoteWatchLink(item, current, record) {
+const emotePlayer = $('#emote-player');
+const emoteFrame = $('#emote-frame');
+
+function emoteWatchAction(item, current, record) {
   if (item.type !== 'emote') return '';
   const catalog = state.catalogByKey.get(item.key);
-  const video = [item.video, current?.video, catalog?.video, record?.data?.showcaseVideo]
+  const preview = emotePreviews.get(keyFor(item.id));
+  const video = [item.video, current?.video, catalog?.video, record?.data?.showcaseVideo, preview?.video]
     .find(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(value));
-  const direct = (video ? 'https://www.youtube.com/watch?v=' + video : emotePreviews.get(keyFor(item.id)));
+  if (video) {
+    const expanded = !emotePlayer.hidden;
+    return `<button class="watch" type="button" data-emote-video="${video}" data-emote-backup="${esc(preview?.backup)}" aria-controls="emote-player" aria-expanded="${expanded}">${icon('play')}<span>${expanded ? 'Свернуть видео' : 'Смотреть эмоцию'}</span></button>`;
+  }
   const search = new URLSearchParams({ search_query: firstValid(item.english, catalog?.english, item.name) + ' Fortnite emote' });
-  const url = direct || 'https://www.youtube.com/results?' + search;
-  return `<a class="watch" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon('play')}${direct ? 'Смотреть эмоцию' : 'Найти видео эмоции'}</a>`;
+  return `<a class="watch" href="https://www.youtube.com/results?${esc(search)}" target="_blank" rel="noopener noreferrer">${icon('play')}Найти видео эмоции</a>`;
+}
+
+function stopEmoteVideo() {
+  emotePlayer.hidden = true;
+  emoteFrame.replaceChildren();
+}
+
+function toggleEmoteVideo(button) {
+  if (emotePlayer.hidden) {
+    const { emoteVideo, emoteBackup } = button.dataset;
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(emoteVideo)) return;
+    const frame = document.createElement('iframe');
+    frame.title = 'Видео эмоции «' + state.selected.name + '»';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + emoteVideo + '?autoplay=1&playsinline=1&rel=0';
+    $('#emote-external').href = 'https://www.youtube.com/watch?v=' + emoteVideo;
+    const backup = $('#emote-backup');
+    backup.hidden = !emoteBackup;
+    if (emoteBackup) backup.href = 'https://radarnite.com/item/emote/' + encodeURIComponent(emoteBackup);
+    emotePlayer.hidden = false;
+    emoteFrame.append(frame);
+    emotePlayer.focus({ preventScroll: true });
+    emotePlayer.scrollIntoView({ block: 'nearest' });
+  } else {
+    stopEmoteVideo();
+  }
+  button.setAttribute('aria-expanded', String(!emotePlayer.hidden));
+  button.querySelector('span').textContent = emotePlayer.hidden ? 'Смотреть эмоцию' : 'Свернуть видео';
 }
 
 function renderDetail() {
@@ -3723,9 +3769,9 @@ function renderDetail() {
       ${offerMarkup}
       <button class="secondary" data-detail-save aria-pressed="${saved}">${icon('heart')}${saved ? 'В избранном' : 'В избранное'}</button>
       ${url ? `<a class="watch" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Открыть в магазине Epic</a>` : ''}
-      ${emoteWatchLink(item, current, record)}
-    </div></div>
-    ${historyMarkup(item, record, current, containing)}
+      ${emoteWatchAction(item, current, record)}
+    </div></div>`;
+  $('#detail-more').innerHTML = `${historyMarkup(item, record, current, containing)}
     ${parts.length ? `<section class="detail-section"><h3>Состав предложения</h3><div class="contents">${parts.map((part, index) =>
       `<button data-part="${index}">${esc(part.name)}</button>`).join('')}</div></section>` : ''}`;
   if (wasExpanded && $('#detail-history details')) $('#detail-history details').open = true;
@@ -3734,6 +3780,7 @@ function renderDetail() {
 
 async function openItem(item, retry = false) {
   if (!item) return;
+  if (state.selected?.key !== item.key) stopEmoteVideo();
   state.selected = item;
   const request = ++state.detailRequest;
   const dialog = $('#detail');
@@ -3828,7 +3875,8 @@ document.addEventListener('click', event => {
     const parts = (current?.contents ?? state.selected.contents ?? []).filter(item => item.id !== state.selected.id);
     const item = parts[Number(part)];
     if (item) openItem(state.catalogByKey.get(item.key) ?? item);
-  } else if (button.hasAttribute('data-detail-save')) toggleSaved(state.selected, true);
+  } else if (button.hasAttribute('data-emote-video')) toggleEmoteVideo(button);
+  else if (button.hasAttribute('data-detail-save')) toggleSaved(state.selected, true);
   else if (button.hasAttribute('data-retry-history')) openItem(state.selected, true);
   else if (button.hasAttribute('data-retry') || button.id === 'reload') {
     if (state.tab === 'catalog' && button.id === 'reload') {
@@ -3863,6 +3911,7 @@ $('#detail').addEventListener('click', event => {
   if (event.target === $('#detail')) closeDetail();
 });
 $('#detail').addEventListener('close', () => {
+  stopEmoteVideo();
   document.body.classList.remove('detail-open');
   state.selected = null;
   state.detailRequest++;
