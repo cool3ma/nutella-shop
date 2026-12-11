@@ -295,6 +295,36 @@ svg { width: 18px; height: 18px; display: block; flex-shrink: 0; }
 .select-arrow svg { width: 14px; height: 14px; }
 .select select { width: 100%; min-width: 0; height: 54px; appearance: none; border: 0; border-radius: inherit; outline: 0; color: var(--text); background: transparent; padding: 17px 30px 0 var(--value-inset); font-size: 14px; font-weight: 570; text-overflow: ellipsis; }
 option { background: var(--control-surface); color: var(--text); }
+@supports (appearance: base-select) and (position-area: block-end span-inline-end) and selector(select::picker(select)) {
+  @media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+    .toolbar select, .toolbar select::picker(select) { appearance: base-select; }
+    .toolbar select { display: flex; align-items: center; }
+    .toolbar select::picker-icon { display: none; }
+    .toolbar select::picker(select) {
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: none;
+      inset: auto;
+      align-self: start;
+      justify-self: start;
+      inline-size: anchor-size(width);
+      min-inline-size: 0;
+      max-block-size: min(273px, calc(100% - 12px));
+      margin: 5px 0 7px;
+      padding: 4px;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #796456 var(--control-surface);
+      border: 1px solid var(--control-edge);
+      border-radius: 6px;
+      color: var(--text);
+      background: var(--control-surface);
+      box-shadow: 0 8px 26px #100c09a6;
+    }
+    .toolbar option { min-height: 34px; padding: 6px 8px; border-radius: 3px; white-space: normal; font-size: 13px; }
+    .toolbar option:hover, .toolbar option:focus-visible { background: var(--control-hover); }
+    .toolbar option:checked { background: var(--control-active); color: var(--control-active-text); }
+  }
+}
 .types { display: flex; align-items: center; gap: 6px; padding: 10px 0 5px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #796456 transparent; }
 .types button { flex: 0 0 auto; min-height: 34px; padding: 6px 11px; border: 1px solid #55463b; border-radius: 5px; background: var(--control-surface); color: #dacfc0; font-size: 12px; font-weight: 500; }
 .types button:hover { color: var(--text); background: var(--control-hover); border-color: #a1836a; }
@@ -530,6 +560,14 @@ summary { cursor: pointer; color: var(--accent); }
 @media (max-width: 480px) {
   .select { --value-inset: 12px; }
   .select .field-icon { display: none; }
+}
+@media (min-width: 641px) {
+  .tabs { gap: 12px; padding: 0; border: 0; background: none; }
+  .tabs button { min-height: 42px; border: 1px solid var(--control-edge); border-radius: 6px; background: var(--control-surface); }
+}
+@media (min-width: 641px) and (max-width: 760px) {
+  .top-inner { flex-wrap: wrap; gap: 8px; padding-block: 6px 10px; }
+  .tabs { order: 3; width: 100%; }
 }
 </style>
   <meta name="robots" content="noindex">
