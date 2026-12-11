@@ -141,34 +141,67 @@ body {
   position: relative;
   isolation: isolate;
   min-height: 100vh;
-  background-color: #211c19;
+  background-color: #211b18;
   background-image:
-    radial-gradient(#f4d3a813 .65px, transparent 1px),
-    radial-gradient(ellipse at 88% 18%, #4b2b28 0%, transparent 62%),
-    radial-gradient(ellipse at 9% 0%, #47382b 0%, transparent 63%),
-    linear-gradient(110deg, #28211d, #1d1a18 46%, #261e1b);
+    radial-gradient(#efd2aa10 .65px, transparent 1px),
+    radial-gradient(ellipse at 94% 18%, #482b28 0%, transparent 59%),
+    radial-gradient(ellipse at 5% 9%, #41342a 0%, transparent 57%),
+    linear-gradient(110deg, #27201c, #1e1b19 46%, #261f1b);
   background-size: 5px 5px, 100% 800px, 100% 900px, auto;
   background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   color: var(--text);
   -webkit-text-size-adjust: 100%;
 }
-body::before {
-  content: "";
-  position: absolute;
+.shop-backdrop {
+  position: fixed;
   z-index: -1;
-  inset: 0 0 auto;
-  height: min(840px, 110vh);
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 16% 34%, #b0865130, transparent 60%),
-    radial-gradient(ellipse at 87% 24%, #ab533744, transparent 66%);
-  opacity: .14;
 }
-.card-motion-on body::before {
-  /* The local motion switch controls this opacity-only effect. */
-  animation: paper-light 24s ease-in-out infinite alternate !important;
+.backdrop-piece {
+  --gutter: clamp(4px, calc((100% - var(--width)) / 2 - 35px), 22%);
+  position: absolute;
+  width: var(--size, 24px);
+  height: var(--size, 24px);
+  opacity: .42;
+  transform: rotate(var(--tilt, 0deg));
 }
-@keyframes paper-light { to { opacity: .72; } }
+.backdrop-shard {
+  background: linear-gradient(120deg, #d6ad78 0 40%, #ac6e51 41% 65%, #815449 66%);
+  clip-path: polygon(51% 0, 100% 37%, 62% 100%, 0 65%);
+}
+.backdrop-ring {
+  border: 2px solid #c2916c;
+  border-right-color: #845748;
+  border-bottom-color: #845748;
+  border-radius: 50%;
+}
+.backdrop-spark {
+  background: #d3a57a;
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+}
+.backdrop-piece:nth-child(1) { top: 24%; left: var(--gutter); --size: 34px; --tilt: -19deg; --dx: 19px; --dy: -66px; --period: 15s; --phase: -4s; }
+.backdrop-piece:nth-child(2) { top: 68%; left: var(--gutter); --size: 21px; --dx: 13px; --dy: 51px; --period: 13s; --phase: -2s; }
+.backdrop-piece:nth-child(3) { top: 15%; right: var(--gutter); --size: 25px; --dx: -18px; --dy: 69px; --period: 17s; --phase: -5s; }
+.backdrop-piece:nth-child(4) { top: 57%; right: var(--gutter); --size: 31px; --tilt: 34deg; --dx: -11px; --dy: -63px; --period: 14s; --phase: -3s; }
+.backdrop-piece:nth-child(5) { bottom: 11%; right: var(--gutter); --size: 16px; --dx: -6px; --dy: 42px; --period: 11s; --phase: -6s; }
+.backdrop-piece:nth-child(6) { top: 8%; left: 67%; --size: 17px; --dx: 48px; --dy: -28px; --period: 19s; --phase: -8s; }
+.backdrop-piece:nth-child(7) { top: 57%; left: 31%; --size: 19px; --dx: -56px; --dy: 43px; --period: 16s; --phase: -4s; }
+.card-motion-on .backdrop-piece {
+  /* The shop switch also controls these shapes on systems with reduced motion. */
+  animation: backdrop-drift var(--period) ease-in-out var(--phase) infinite alternate !important;
+}
+@keyframes backdrop-drift {
+  to { transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--tilt, 0deg) + 35deg)); }
+}
+@media (max-width: 640px) {
+  .backdrop-piece { scale: .7; }
+  .backdrop-piece:nth-child(1), .backdrop-piece:nth-child(2) { left: -7px; --dx: 7px; }
+  .backdrop-piece:nth-child(3), .backdrop-piece:nth-child(4), .backdrop-piece:nth-child(5) { right: -7px; --dx: -7px; }
+  .backdrop-piece:nth-child(6) { top: 15%; left: 72%; --dy: -10px; }
+  .backdrop-piece:nth-child(7) { top: 77%; left: 48%; --dx: 11px; }
+}
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
 button { color: inherit; }
@@ -738,6 +771,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 </head>
 <body>
+  <div class="shop-backdrop" aria-hidden="true">
+    <span class="backdrop-piece backdrop-shard"></span>
+    <span class="backdrop-piece backdrop-spark"></span>
+    <span class="backdrop-piece backdrop-ring"></span>
+    <span class="backdrop-piece backdrop-shard"></span>
+    <span class="backdrop-piece backdrop-ring"></span>
+    <span class="backdrop-piece backdrop-spark"></span>
+    <span class="backdrop-piece backdrop-shard"></span>
+  </div>
   <header class="top">
     <div class="top-inner">
       <button class="brand" data-tab="shop" aria-label="Nutella Shop, к магазину"><span class="brand-accent">Nutella</span> Shop</button>
