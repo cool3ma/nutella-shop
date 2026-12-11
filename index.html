@@ -159,48 +159,48 @@ body {
   overflow: hidden;
   pointer-events: none;
 }
-.backdrop-piece {
-  --gutter: clamp(4px, calc((100% - var(--width)) / 2 - 35px), 22%);
+.star-band {
   position: absolute;
-  width: var(--size, 24px);
-  height: var(--size, 24px);
-  opacity: .42;
-  transform: rotate(var(--tilt, 0deg));
+  inset-block: 0;
+  width: max(24px, calc((100% - var(--width)) / 2));
+  --drift-x: clamp(5px, 1vw, 18px);
 }
-.backdrop-shard {
-  background: linear-gradient(120deg, #d6ad78 0 40%, #ac6e51 41% 65%, #815449 66%);
-  clip-path: polygon(51% 0, 100% 37%, 62% 100%, 0 65%);
+.star-band--left { left: 0; }
+.star-band--right { right: 0; }
+.star-band--center { inset-inline: 0; width: auto; --drift-x: 28px; }
+.backdrop-star {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #f8d5a5, #a96750);
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  opacity: .48;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  --drift-y: -42px;
+  --phase: -4s;
 }
-.backdrop-ring {
-  border: 2px solid #c2916c;
-  border-right-color: #845748;
-  border-bottom-color: #845748;
-  border-radius: 50%;
+.backdrop-star:nth-child(2n) {
+  --drift-y: 34px;
+  --phase: -8s;
 }
-.backdrop-spark {
-  background: #d3a57a;
-  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+.backdrop-star:nth-child(3n) {
+  opacity: .34;
+  --drift-y: -27px;
+  --phase: -6s;
 }
-.backdrop-piece:nth-child(1) { top: 24%; left: var(--gutter); --size: 34px; --tilt: -19deg; --dx: 19px; --dy: -66px; --period: 15s; --phase: -4s; }
-.backdrop-piece:nth-child(2) { top: 68%; left: var(--gutter); --size: 21px; --dx: 13px; --dy: 51px; --period: 13s; --phase: -2s; }
-.backdrop-piece:nth-child(3) { top: 15%; right: var(--gutter); --size: 25px; --dx: -18px; --dy: 69px; --period: 17s; --phase: -5s; }
-.backdrop-piece:nth-child(4) { top: 57%; right: var(--gutter); --size: 31px; --tilt: 34deg; --dx: -11px; --dy: -63px; --period: 14s; --phase: -3s; }
-.backdrop-piece:nth-child(5) { bottom: 11%; right: var(--gutter); --size: 16px; --dx: -6px; --dy: 42px; --period: 11s; --phase: -6s; }
-.backdrop-piece:nth-child(6) { top: 8%; left: 67%; --size: 17px; --dx: 48px; --dy: -28px; --period: 19s; --phase: -8s; }
-.backdrop-piece:nth-child(7) { top: 57%; left: 31%; --size: 19px; --dx: -56px; --dy: 43px; --period: 16s; --phase: -4s; }
-.card-motion-on .backdrop-piece {
+.star-band--right .backdrop-star { --drift-x: calc(clamp(5px, 1vw, 18px) * -1); }
+.card-motion-on .backdrop-star {
   /* The shop switch also controls these shapes on systems with reduced motion. */
-  animation: backdrop-drift var(--period) ease-in-out var(--phase) infinite alternate !important;
+  animation: backdrop-drift var(--period, 16s) ease-in-out var(--phase) infinite alternate !important;
 }
 @keyframes backdrop-drift {
-  to { transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--tilt, 0deg) + 35deg)); }
+  to { transform: translate(calc(-50% + var(--drift-x)), calc(-50% + var(--drift-y))) rotate(28deg); }
 }
 @media (max-width: 640px) {
-  .backdrop-piece { scale: .7; }
-  .backdrop-piece:nth-child(1), .backdrop-piece:nth-child(2) { left: -7px; --dx: 7px; }
-  .backdrop-piece:nth-child(3), .backdrop-piece:nth-child(4), .backdrop-piece:nth-child(5) { right: -7px; --dx: -7px; }
-  .backdrop-piece:nth-child(6) { top: 15%; left: 72%; --dy: -10px; }
-  .backdrop-piece:nth-child(7) { top: 77%; left: 48%; --dx: 11px; }
+  .backdrop-star { scale: .7; }
+  .star-band--center { --drift-x: 12px; }
 }
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
@@ -772,13 +772,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </head>
 <body>
   <div class="shop-backdrop" aria-hidden="true">
-    <span class="backdrop-piece backdrop-shard"></span>
-    <span class="backdrop-piece backdrop-spark"></span>
-    <span class="backdrop-piece backdrop-ring"></span>
-    <span class="backdrop-piece backdrop-shard"></span>
-    <span class="backdrop-piece backdrop-ring"></span>
-    <span class="backdrop-piece backdrop-spark"></span>
-    <span class="backdrop-piece backdrop-shard"></span>
+    <div class="star-band star-band--left">
+      <span class="backdrop-star" style="--x: 25%; --y: 14%; --size: 22px; --period: 14s"></span>
+      <span class="backdrop-star" style="--x: 82%; --y: 10%; --size: 8px"></span>
+      <span class="backdrop-star" style="--x: 61%; --y: 28%; --size: 13px; --period: 19s"></span>
+      <span class="backdrop-star" style="--x: 13%; --y: 39%; --size: 8px"></span>
+      <span class="backdrop-star" style="--x: 80%; --y: 43%; --size: 18px; --period: 13s"></span>
+      <span class="backdrop-star" style="--x: 33%; --y: 60%; --size: 11px"></span>
+      <span class="backdrop-star" style="--x: 16%; --y: 76%; --size: 17px; --period: 18s"></span>
+      <span class="backdrop-star" style="--x: 68%; --y: 83%; --size: 7px"></span>
+      <span class="backdrop-star" style="--x: 42%; --y: 96%; --size: 14px"></span>
+    </div>
+    <div class="star-band star-band--right">
+      <span class="backdrop-star" style="--x: 69%; --y: 11%; --size: 19px; --period: 15s"></span>
+      <span class="backdrop-star" style="--x: 29%; --y: 16%; --size: 10px"></span>
+      <span class="backdrop-star" style="--x: 88%; --y: 24%; --size: 8px"></span>
+      <span class="backdrop-star" style="--x: 48%; --y: 33%; --size: 24px; --period: 18s"></span>
+      <span class="backdrop-star" style="--x: 13%; --y: 51%; --size: 9px"></span>
+      <span class="backdrop-star" style="--x: 81%; --y: 58%; --size: 13px"></span>
+      <span class="backdrop-star" style="--x: 45%; --y: 74%; --size: 15px; --period: 14s"></span>
+      <span class="backdrop-star" style="--x: 18%; --y: 84%; --size: 7px"></span>
+      <span class="backdrop-star" style="--x: 79%; --y: 93%; --size: 16px; --period: 20s"></span>
+    </div>
+    <div class="star-band star-band--center">
+      <span class="backdrop-star" style="--x: 42%; --y: 10%; --size: 10px"></span>
+      <span class="backdrop-star" style="--x: 69%; --y: 8%; --size: 13px"></span>
+      <span class="backdrop-star" style="--x: 61%; --y: 49%; --size: 10px; --period: 17s"></span>
+      <span class="backdrop-star" style="--x: 27%; --y: 58%; --size: 14px"></span>
+      <span class="backdrop-star" style="--x: 76%; --y: 64%; --size: 9px; --period: 19s"></span>
+    </div>
   </div>
   <header class="top">
     <div class="top-inner">
