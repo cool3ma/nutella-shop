@@ -1,0 +1,59 @@
+name: Daily shop preview
+on:
+  schedule:
+    # UTC. Later runs only take a photo if the earlier one was missed.
+    - cron: '9 0,1,6,12 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: shop-preview
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check the published rotation
+        id: rotation
+        run: |
+          day=$(date -u +%F)
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code origin refs/heads/shop-preview; then
+            git fetch --depth=1 origin refs/heads/shop-preview
+            echo "parent=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+            if [[ "$(git show FETCH_HEAD:rotation.txt)" == "$day" && "$GITHUB_EVENT_NAME" == schedule ]]; then
+              echo "already_published=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Capture the live shop in Chrome
+        if: steps.rotation.outputs.already_published != 'true'
+        env:
+          DAY: ${{ steps.rotation.outputs.day }}
+          NODE_PATH: ${{ runner.temp }}/browser/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.62.1
+          node .github/readme/capture.cjs "$DAY" "$RUNNER_TEMP/shop.jpg"
+      - name: Publish only the image and rotation date
+        if: steps.rotation.outputs.already_published != 'true'
+        env:
+          DAY: ${{ steps.rotation.outputs.day }}
+          PARENT: ${{ steps.rotation.outputs.parent }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$DAY" = "$(date -u +%F)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          image=$(git hash-object -w "$RUNNER_TEMP/shop.jpg")
+          date_blob=$(echo "$DAY" | git hash-object -w --stdin)
+          tree=$(printf '100644 blob %s\trotation.txt\n100644 blob %s\tshop.jpg\n' "$date_blob" "$image" | git mktree)
+          parents=()
+          if [[ -n "$PARENT" ]]; then parents=(-p "$PARENT"); fi
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m "Shop preview for $DAY")
+          git -c credential.helper='!gh auth git-credential' push origin "$commit:refs/heads/shop-preview"
