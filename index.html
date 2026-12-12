@@ -6,6 +6,9 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#171313">
   <title>Nutella Shop · Fortnite</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <style>
 @font-face {
   font-family: 'Manrope';
@@ -1423,6 +1426,34 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #arrival-open { gap:9px; }
  .arrival-copy strong { font-size:15px; }
 }
+</style>
+<style>
+.turn-badge {
+ position:absolute;z-index:2;right:8px;top:8px;display:flex;align-items:center;gap:4px;
+ color:#fff3de;background:#211610de;border:1px solid #fff0da47;border-radius:7px;
+ padding:5px 7px;font-size:12px;font-weight:700;line-height:1;
+}
+.turn-badge::before {content:"";position:absolute;inset:-7px;}
+.turn-badge svg {width:17px;height:17px;}
+.turn-badge:hover,.turn-badge:focus-visible,#detail [data-turn-open] {background:#ffe5bd;color:#381e14;border-color:#deb68a;}
+#detail [data-turn-open]:hover {background:#fff0d9;}
+#detail [data-turn-open] svg {width:20px;height:20px;}
+#detail.viewing-turn :is(#detail-content,#detail-more) {display:none;}
+#turntable {background:#181412;color:#fff4e3;}
+.turn-header {display:flex;align-items:center;gap:12px;padding:11px 61px 11px 12px;min-height:64px;}
+.turn-header strong {font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#turn-back {min-height:40px;padding:6px 11px;font-size:13px;flex-shrink:0;}
+#turn-back svg {width:15px;height:15px;transform:rotate(90deg);}
+#turn-stage {display:grid;place-items:center;position:relative;background:#000;height:min(62dvh,610px,100vw);overflow:hidden;}
+#turn-stage.transparent {background:radial-gradient(ellipse at 50% 40%,#695043,#281d1b 74%,#1d1716);}
+#turn-stage video {width:100%;height:100%;object-fit:contain;position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none;}
+#turn-stage video:active {cursor:grabbing;}
+#turn-message {z-index:1;pointer-events:none;color:#f9ddc0;padding:16px;text-align:center;font-size:14px;}
+.turn-controls {display:flex;align-items:center;gap:16px;padding:10px 18px 0;}
+#turn-toggle {flex:none;border-radius:50%;background:#ffe5bd;color:#351c16;width:42px;height:42px;}
+#turn-range {width:100%;min-width:0;height:40px;margin:0;accent-color:#ffad86;cursor:ew-resize;}
+#turn-hint {margin:0;text-align:center;font-size:13px;color:#d5c1b2;padding:6px 12px 17px;}
+@media(max-height:500px) { #turn-stage {height:calc(90dvh - 119px);} #turn-hint {display:none;} .turn-controls {padding-block:5px;} }
 </style>
 </head>
 <body>
@@ -3068,6 +3099,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button id="close" class="close icon-button" aria-label="Закрыть" autofocus><span data-icon="close"></span></button>
     </div>
     <div id="detail-content"></div>
+    <section id="turntable" aria-labelledby="turn-name" hidden>
+      <div class="turn-header">
+        <button id="turn-back" class="secondary" type="button"><span data-icon="down"></span>К предмету</button>
+        <strong id="turn-name"></strong>
+      </div>
+      <div id="turn-stage"><span id="turn-message" role="status"></span></div>
+      <div class="turn-controls">
+        <button type="button" class="icon-button" id="turn-toggle" aria-label="Пауза"></button>
+        <input id="turn-range" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение обзора" aria-describedby="turn-hint">
+      </div>
+      <p id="turn-hint">Потяни скин влево или вправо, чтобы повернуть его</p>
+    </section>
     <section class="detail-section emote-player" id="emote-player" aria-label="Видео эмоции" tabindex="-1" hidden>
       <div id="emote-frame"></div>
       <div class="emote-player-links">
@@ -3467,6 +3510,7 @@ const paths = {
   box: '<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Zm0 0 8 4.5 8-4.5M12 12v9"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   play: '<path d="m8 4 12 8-12 8V4Z"/>',
+  rotate: '<path d="M16 17.5c3.5-.9 6-3 6-5.5 0-3.3-4.5-6-10-6S2 8.7 2 12s4.5 6 10 6m-3.5-3.5L12 18l-3.5 3.5"/>',
   pause: '<path d="M9 5v14m6-14v14"/>'
 };
 const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
@@ -3953,6 +3997,7 @@ function loadShop() {
       $('#reload').disabled = false;
       syncSavedSales();
       render();
+      loadTurntables();
       if (state.selected) renderDetail();
     }
   })();
@@ -4103,6 +4148,7 @@ function card(item) {
       <span class="item-name">${esc(item.name)}</span>
       <span class="card-price"${state.tab === 'shop' ? '' : ` data-card-price="${esc(ref)}"`}>${cardPriceMarkup(item, offer)}</span></span>
     </button>
+    ${item.type === 'outfit' ? `<button class="turn-badge" data-turn-card="${esc(ref)}" aria-label="Обзор 360° · ${esc(item.name)}" ${turntables.has(item.key) ? '' : 'hidden'}>${icon('rotate')}360°</button>` : ''}
     <button class="icon-button saved-button" data-save="${esc(ref)}" aria-pressed="${saved}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" title="${saved ? 'Убрать из избранного' : 'В избранное'}">${icon('heart')}</button>
   </article>`;
 }
@@ -4954,6 +5000,147 @@ const emotePreviews = new Map([
   ['item:eid_landlubbers', { video: 'mwdkGUsG9GQ' }]
 ]);
 
+// FN Api mirrors Epic's turntable clips for live offers. Match the primary
+// outfit only: other items in the same offer may have different models.
+let turntables = new Map();
+let turnRefresh = 0;
+async function loadTurntables() {
+  if (Date.now() < turnRefresh) return;
+  turnRefresh = Date.now() + 60000;
+  try {
+    const shop = await fetchJson('https://prod.fn-api.cc/v1/itemshop');
+    const expires = Date.parse(shop.resetsAt);
+    if (!(expires > Date.now()) || !Array.isArray(shop.data)) return;
+    const next = new Map();
+    for (const offer of shop.data) {
+      const id = /^AthenaCharacter:([\w-]+)$/i.exec(offer.primaryTemplateId)?.[1];
+      if (!id || !offer.media?.video) continue;
+      const sources = Object.values(offer.media.video).filter(url =>
+        typeof url === 'string' && /^https:\/\/cdn\.fn-api\.cc\/media\/video\/[\w-]+\/turntable-\d+x\d+\.(mp4|webm)$/.test(url));
+      if (sources.length) next.set(keyFor(id),sources);
+    }
+    turntables = next;
+    turnRefresh = Math.min(expires, Date.now() + 1800000);
+    for (const button of document.querySelectorAll('[data-turn-card]')) {
+      button.hidden = !turntables.has(state.rendered.get(button.dataset.turnCard)?.key);
+    }
+    const action = $('[data-turn-open]');
+    if (action) action.hidden = !turntables.has(state.selected?.key);
+  } catch {
+    // The rest of the shop works independently of the preview feed.
+  }
+}
+
+const turnPanel = $('#turntable');
+const turnToggle = $('#turn-toggle');
+const turnRange = $('#turn-range');
+const turnMessage = $('#turn-message');
+let turnVideo = null;
+function stopTurntable() {
+  if (turnPanel.hidden) return;
+  const video = turnVideo;
+  turnVideo = null;
+  clearTimeout(turnTimer);
+  video.pause();
+  video.remove();
+  video.removeAttribute('src');
+  video.load();
+  turnPanel.hidden = true;
+  $('#detail').classList.remove('viewing-turn');
+  $('#detail').setAttribute('aria-labelledby','detail-title');
+}
+let turnTimer;
+function showTurntable() {
+  const item = state.selected;
+  const sources = turntables.get(item?.key);
+  if (!sources || !turnPanel.hidden) return;
+  const video = document.createElement('video');
+  turnVideo = video;
+  video.muted = video.loop = video.playsInline = true;
+  video.setAttribute('aria-label','Обзор 360° · ' + item.name);
+  video.disablePictureInPicture = true;
+  $('#turn-name').textContent = item.name;
+  turnMessage.textContent = 'Загружаем обзор…';
+  turnRange.value = 0;
+  turnRange.disabled = turnToggle.disabled = true;
+  const dialog = $('#detail');
+  dialog.classList.add('viewing-turn');
+  dialog.setAttribute('aria-labelledby','turn-name');
+  turnPanel.hidden = false;
+  dialog.scrollTop = 0;
+  $('#turn-back').focus({preventScroll:true});
+  const updateToggle = () => {
+    if (turnVideo !== video) return;
+    turnToggle.innerHTML = icon(video.paused ? 'play' : 'pause');
+    turnToggle.setAttribute('aria-label',video.paused ? 'Продолжить вращение' : 'Пауза');
+  };
+  updateToggle();
+  video.onplay = video.onpause = updateToggle;
+  video.ontimeupdate = () => {
+    if (turnVideo === video && video.duration && !video.seeking) {
+      turnRange.value = Math.round(video.currentTime / video.duration * 1000);
+    }
+  };
+  video.onloadeddata = video.oncanplay = () => {
+    if (turnVideo !== video || !Number.isFinite(video.duration) || !video.duration) return;
+    clearTimeout(turnTimer);
+    turnMessage.textContent = '';
+    turnRange.disabled = turnToggle.disabled = false;
+    updateToggle();
+  };
+  // Prefer transparent WebM where supported. Retry with the other encoding
+  // even when a decoder fails after the browser has accepted the first frame.
+  const queue = sources.filter(url => video.canPlayType(url.endsWith('.mp4') ? 'video/mp4' : 'video/webm; codecs="vp9"'));
+  const preferred = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '.mp4' : '.webm';
+  queue.sort((a,b) => Number(b.endsWith(preferred)) - Number(a.endsWith(preferred)));
+  const loadNext = () => {
+    if (turnVideo !== video) return;
+    clearTimeout(turnTimer);
+    turnRange.disabled = turnToggle.disabled = true;
+    const url = queue.shift();
+    if (!url) {
+      video.pause();
+      video.hidden = true;
+      turnMessage.textContent = 'Не удалось воспроизвести обзор. Открой сайт в другом браузере или попробуй позже.';
+      return;
+    }
+    turnMessage.textContent = 'Загружаем обзор…';
+    $('#turn-stage').classList.toggle('transparent', url.endsWith('.webm'));
+    video.src = url;
+    turnTimer = setTimeout(loadNext, 18000);
+    video.play().catch(updateToggle);
+  };
+  video.onerror = loadNext;
+  let drag = null;
+  video.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0 || turnRange.disabled) return;
+    video.setPointerCapture(event.pointerId);
+    drag = {x:event.clientX, start:video.currentTime / video.duration, id:event.pointerId};
+    video.pause();
+  };
+  video.onpointermove = event => {
+    if (event.pointerId !== drag?.id) return;
+    const fraction = drag.start + (drag.x - event.clientX) / Math.min(video.clientWidth,video.clientHeight);
+    const position = fraction - Math.floor(fraction);
+    turnRange.value = Math.round(position * 1000);
+    video.currentTime = position * video.duration;
+  };
+  video.onlostpointercapture = video.onpointercancel = video.onpointerup = () => { drag = null; };
+  $('#turn-stage').append(video);
+  loadNext();
+}
+turnToggle.onclick = () => {
+  if (turnVideo.paused) turnVideo.play().catch(() => {});
+  else turnVideo.pause();
+};
+turnRange.oninput = () => {
+  turnVideo.pause();
+  turnVideo.currentTime = (turnVideo.duration - .001) * turnRange.valueAsNumber / 1000;
+};
+$('#turn-back').onclick = () => {
+  stopTurntable();
+  ($('[data-turn-open]:not([hidden])') || $('#close')).focus({preventScroll:true});
+};
 const emotePlayer = $('#emote-player');
 const emoteFrame = $('#emote-frame');
 
@@ -7323,6 +7510,7 @@ function renderDetail() {
       <button class="secondary" data-detail-save aria-pressed="${saved}">${icon('heart')}${saved ? 'В избранном' : 'В избранное'}</button>
       ${url ? `<a class="watch" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Открыть в магазине Epic</a>` : ''}
       ${emoteWatchAction(item, current, record)}
+      ${item.type === 'outfit' ? `<button type="button" class="watch" data-turn-open aria-controls="turntable" ${turntables.has(item.key) ? '' : 'hidden'}>${icon('rotate')}Обзор 360°</button>` : ''}
       </div>
     </div></div>`;
   $('#detail-more').innerHTML = `${parts.length ? `<section class="detail-section">
@@ -7337,7 +7525,10 @@ function renderDetail() {
 
 async function openItem(item, retry = false) {
   if (!item) return;
-  if (state.selected?.key !== item.key) stopEmoteVideo();
+  if (state.selected?.key !== item.key) {
+    stopTurntable();
+    stopEmoteVideo();
+  }
   state.selected = item;
   const request = ++state.detailRequest;
   const dialog = $('#detail');
@@ -7427,6 +7618,11 @@ document.addEventListener('click', event => {
     newFilter();
     [...$('#types').children].find(element => element.dataset.type === type)?.focus({ preventScroll: true });
   } else if (open) openItem(state.rendered.get(open));
+  else if (button.hasAttribute('data-turn-card')) {
+    const item = state.rendered.get(button.dataset.turnCard);
+    if (item) { openItem(item); showTurntable(); }
+  }
+  else if (button.hasAttribute('data-turn-open')) showTurntable();
   else if (save) toggleSaved(state.rendered.get(save));
   else if (containing) openItem(state.activeByRef.get(containing));
   else if (part !== undefined && state.selected) {
@@ -7470,6 +7666,7 @@ $('#detail').addEventListener('click', event => {
   if (event.target === $('#detail')) closeDetail();
 });
 $('#detail').addEventListener('close', () => {
+  stopTurntable();
   stopEmoteVideo();
   document.body.classList.remove('detail-open');
   $('#detail').removeAttribute('data-item-key');

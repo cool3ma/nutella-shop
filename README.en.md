@@ -9,6 +9,7 @@ Browse today's Fortnite Item Shop, look up an outfit's last known price and see 
 ## Shop and catalog
 
 - **Prices on cards.** The shop shows current V-Bucks prices. The catalog shows each item's last known individual price and flags items sold only in bundles.
+- **360° previews.** Tap 360° on a card, then drag or swipe to see the outfit from different angles. The button appears when [FN Api](https://fn-api.cc/docs) has a turntable video from Epic for that outfit.
 - **Search and history.** Search by English or Russian name or item ID. Open a card for past sale dates, bundle contents or an emote preview when available.
 - **Favorites.** Tap ♡ on a card to save it in this browser. The site highlights favorites that return to the shop.
 
