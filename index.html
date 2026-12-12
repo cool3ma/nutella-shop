@@ -738,9 +738,9 @@ linear-gradient(160deg, color-mix(in srgb,var(--tone) 81%,#371b10),color-mix(in 
 
 </style>
   <meta name="robots" content="noindex">
-  <meta name="description" content="Магазин Fortnite с ценами, поиском и избранным.">
+  <meta name="description" content="Посмотри, что сегодня продаётся в Fortnite, сколько стоил скин и когда он появлялся в магазине. Подключи Telegram, чтобы узнать о его возвращении.">
   <meta property="og:title" content="Nutella Shop · Магазин Fortnite">
-  <meta property="og:description" content="Актуальная ротация Fortnite, каталог и избранное.">
+  <meta property="og:description" content="Магазин Fortnite на сегодня, цены в В-баксах и история продаж. Добавь предмет в избранное и получи уведомление в Telegram, когда он вернётся.">
 <!-- Rubik
 Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik) Rubik-Italic[wght].ttf: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
 
@@ -3822,26 +3822,26 @@ function telegramPanel() {
   panel.dataset.status = status;
   const pending = status === 'pending';
   const hints = {
-    off:'Как только бот заметит в магазине предмет из избранного, он пришлёт цену и срок продажи.',
-    pending:'Открой бота по кнопке ниже и нажми «Старт». Когда бот подтвердит подключение, статус здесь обновится.',
-    active:'Избранное подключено. Меняй список здесь, бот обновит его сам.',
-    paused:'🔕 Уведомления на паузе. Отправь боту /resume, чтобы включить их снова.',
-    detached:'Бот следит за избранным из другого браузера. Хочешь переключить его на этот список?',
-    expired:'Ссылка устарела. Нажми «Подключить» ещё раз, и появится новая.'
+    off:'Когда предмет из избранного появится в магазине, бот пришлёт цену и срок продажи. Сайт можно закрыть.',
+    pending:'Остался один шаг. Открой @NutellaTracker_bot и нажми «Старт» в Telegram.',
+    active:'Избранное подключено. Ставь и убирай сердечки здесь, список у бота обновится автоматически.',
+    paused:'🔕 Уведомления на паузе. Список сохранён. Отправь боту /resume, чтобы снова получать сообщения.',
+    detached:'Бот следит за избранным из другого браузера. Если подключишь этот список, бот переключится на него.',
+    expired:'Срок действия ссылки истёк. Нажми «Подключить», чтобы получить новую.'
   };
   $('#tg-info').textContent = tgError || (tgBusy && !tgLink?.revision ? 'Готовим ссылку на бота…' : hints[status]);
   const details = $('#tg-details');
   const action = $('#tg-action');
   action.disabled = tgBusy && !tgLink?.revision;
   action.textContent = tgError ? 'Повторить' : ['off','expired','detached'].includes(status) ? 'Подключить'
-    : !details.hidden ? 'Свернуть' : pending ? 'Как подключить' : 'Настроить';
+    : !details.hidden ? 'Свернуть' : pending ? 'Продолжить' : 'Как управлять';
   action.setAttribute('aria-expanded',String(!details.hidden));
   const chat = $('#tg-chat');
   chat.hidden = !tgLink?.revision || ['expired','detached'].includes(status);
   chat.href = botUrl + (pending && tgLink?.revision ? '?start=s1_' + tgLink.code : '');
   $('#tg-hint').textContent = pending
-    ? (state.saved.size ? 'Кнопка откроет чат с @NutellaTracker_bot.' : 'Здесь пока пусто. Если продолжишь, этот список заменит прежний. Проверь, в том ли браузере ты открыл сайт.') + ' Ссылка действует сутки. Не пересылай её другим.'
-    : 'Бот проверяет магазин примерно раз в 15 минут.\n\n/status — проверить подключение\n/stop — поставить уведомления на паузу\n/resume — включить их снова';
+    ? (state.saved.size ? 'Бот ответит «Избранное подключено» и покажет, сколько предметов в списке.' : 'В этом браузере пока нет избранного. Если у бота уже есть список, он переключится на пустой.') + '\n\nСсылка личная и действует сутки. Не пересылай её.'
+    : 'На команды бот отвечает сразу. Магазин проверяет примерно раз в 15 минут. Если предмет продаётся только в комплекте, бот укажет цену за весь набор.\n\n/status — проверить список и уведомления\n/stop — поставить уведомления на паузу\n/resume — включить их снова\n/help — узнать, как сменить браузер';
   $('#tg-relink').hidden = !tgLink?.revision || !['active','paused'].includes(status);
 }
 async function tgSend() {
@@ -3888,7 +3888,7 @@ async function tgSend() {
     link.revision = update.revision;
     write('tgLink',link);
   } catch {
-    tgError = 'Не удалось связаться с ботом. Избранное осталось в браузере. Попробуем ещё раз, когда появится связь.';
+    tgError = 'Не удалось обновить список у бота. Избранное сохранено в браузере. Попробуем снова, когда появится связь.';
   } finally {
     tgBusy = false;
     telegramPanel();
@@ -4453,7 +4453,7 @@ function render() {
     return;
   }
   if (state.tab === 'saved' && !items.length) {
-    results.innerHTML = '<div class="empty"><h2>Что ты ждёшь в магазине?</h2><p>Нажми ♡ на карточке скина, эмоции или другого предмета. Он появится здесь.</p><button class="secondary" data-tab="catalog">Открыть каталог</button></div>';
+    results.innerHTML = '<div class="empty"><h2>Что ты ждёшь в магазине?</h2><p>Нажми ♡ на карточке скина, кирки или эмоции. Список сохранится в этом браузере.</p><button class="secondary" data-tab="catalog">Открыть каталог</button></div>';
     return;
   }
   const sort = $('#sort').value;

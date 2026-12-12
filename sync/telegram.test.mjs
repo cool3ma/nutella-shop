@@ -134,5 +134,7 @@ test('Pair and pause commands update the site before the bot replies',async()=>{
   await run(update('/resume',5));
   assert.deepEqual(replies.map(([s])=>s),['active','active','paused','paused','active']);
   assert.match(replies[0][1],/1 предмет/);
+  assert.match(replies[0][1],/Избранное подключено/);
   assert.match(replies[3][1],/паузе/);
+  assert.match(replies[4][1],/Уведомления включены/);
 });

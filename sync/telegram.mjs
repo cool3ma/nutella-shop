@@ -47,7 +47,7 @@ async function handleCommand(data,db,token,local,send) {
       try {
         await sync(updated,id,token,pair[1],local);
         Object.assign(user,updated);
-        reply = status(user);
+        reply = status(user,'/start');
         if (previous && previous !== user.link) {
           await receive(previous,id,'detached',token,local).catch(()=>{});
         }
@@ -59,10 +59,9 @@ async function handleCommand(data,db,token,local,send) {
       if (user.link && /^\/(start|status|stop|resume)$/i.test(text)) {
         try {
           await sync(user,id,token,user.link,local);
-          if (/^\/(start|status)$/i.test(text)) reply = command(user,text);
-          if (/^\/resume$/i.test(text)) reply = status(user);
+          reply = /^\/start$/i.test(text) ? command(user,text) : status(user);
         } catch {
-          reply += '\n\nНе удалось свериться с сайтом. Последние изменения могут появиться позже.';
+          reply += '\n\nСайт пока не ответил. Показываю последний сохранённый список.';
         }
       }
     }

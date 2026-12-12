@@ -1,5 +1,5 @@
 import {storage,seal} from './storage.mjs';
-import {offersFor,menu} from './alerts.mjs';
+import {offersFor,menu,profile} from './alerts.mjs';
 import {telegram,proof,workerURL,feed} from './api.mjs';
 
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -31,6 +31,11 @@ async function run() {
   }
   if (!current.url || process.env.GITHUB_EVENT_NAME === 'push') {
     await telegram(token,'setMyCommands',{commands:menu});
+    // Keep any custom profile text the owner has set in BotFather.
+    for (const [field,method] of [['description','MyDescription'],['short_description','MyShortDescription']]) {
+      const currentText = await telegram(token,'get'+method,{});
+      if (!currentText[field]) await telegram(token,'set'+method,{[field]:profile[field]});
+    }
   }
   // The Worker has its own schedule. GitHub also supplies a pre-parsed feed.
   const [ru,en] = await Promise.all([feed('ru'),feed('en').catch(()=>null)]);

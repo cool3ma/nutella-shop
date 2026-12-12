@@ -61,6 +61,21 @@ test('Telegram markup escapes item names and status distinguishes linked subscri
   command(user,'/sync item:unrelated');
   assert.deepEqual(user.keys,['item:hero']);
 });
+test('Telegram guides follow the connection state and distinguish command replies from shop checks',()=>{
+  const user = {keys:[],active:{}};
+  const intro = command(user,'/start');
+  assert.match(intro,/«Подключить» → «Открыть бота»/);
+  assert.match(intro,/отвечаю сразу.*примерно раз в 15 минут/);
+  assert.match(command(user,'/resume'),/не подключено/);
+  user.link = 'connected';
+  assert.match(command(user,'/start'),/Избранное подключено.*\nВ избранном пока пусто/);
+  assert.match(command(user,'/help'),/Прежний останется в старом браузере/);
+  user.keys = ['item:a','item:b'];
+  assert.match(command(user,'/stop'),/на паузе.*\nВ списке 2 предмета/);
+  assert.match(command(user,'/status'),/на паузе/);
+  assert.match(command(user,'/resume'),/Уведомления включены/);
+  assert.match(command(user,'/status'),/Уведомления включены/);
+});
 test('State roundtrips and rejects modified ciphertext',()=>{
   const state = {users:{123:{keys:['item:hero']}}};
   const text = seal(state,'example');
