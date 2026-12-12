@@ -4,7 +4,7 @@
 
 Browse today’s Fortnite Item Shop and check when an outfit last appeared. If it’s out of the shop, get a Telegram alert when it returns.
 
-[![Fortnite Item Shop with banner controls, the Post Malone bundle and individual outfit prices](.github/readme/shop.png)](https://cool3ma.github.io/nutella-shop/)
+[![Fortnite Item Shop in Nutella Shop with outfit previews, search and V-Bucks prices](https://raw.githubusercontent.com/cool3ma/nutella-shop/shop-preview/shop.jpg)](https://cool3ma.github.io/nutella-shop/)
 
 ## Shop and catalog
 

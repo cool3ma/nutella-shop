@@ -4,7 +4,7 @@
 
 Посмотри, что сегодня в магазине Fortnite и когда нужный скин в последний раз был в продаже. Подключи Telegram, чтобы узнать о его возвращении.
 
-[![Магазин Fortnite с листаемым баннером, комплектом Post Malone и отдельными ценами скинов](.github/readme/shop.png)](https://cool3ma.github.io/nutella-shop/)
+[![Магазин Fortnite в Nutella Shop — баннер, поиск и цены в В-баксах](https://raw.githubusercontent.com/cool3ma/nutella-shop/shop-preview/shop.jpg)](https://cool3ma.github.io/nutella-shop/)
 
 ## Магазин и каталог
 
