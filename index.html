@@ -1362,6 +1362,48 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  .facts dd {font-size:12px;}
 }
 </style>
+<style>
+.tabs #saved-count { position:relative; }
+#saved-count.unread::after {
+ content:""; position:absolute; width:8px; height:8px; background:#ff5244; border-radius:50%;
+ top:-6px; right:-6px; box-shadow:0 0 0 2px #281e1b;
+}
+#arrival {
+ position:fixed; z-index:6; bottom:max(18px,env(safe-area-inset-bottom)); right:max(14px,calc((100vw - 1264px)/2));
+ width:min(386px,calc(100% - 28px)); display:flex; align-items:center;
+ color:#fff1dc; background:#2b211e; border:1px solid #97664e; border-radius:14px;
+ box-shadow:0 10px 32px #11080766;
+}
+#arrival button { border:0; background:transparent; }
+#arrival-open { flex:1; min-width:0; display:flex; align-items:center; gap:13px; padding:11px 0 11px 11px; text-align:left; border-radius:12px; }
+#arrival .art { position:relative; display:grid; place-items:center; width:64px; height:68px; flex:none; overflow:hidden; border-radius:8px; background:radial-gradient(at top,var(--tone),#3b2920); }
+#arrival .art img { object-position:bottom; }
+.arrival-copy { display:grid; min-width:0; gap:3px; }
+.arrival-copy small { color:#ffac91; font-weight:550; font-size:12px; }
+.arrival-copy strong { font-size:17px; line-height:1.2; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+.arrival-copy span { font-size:13px; line-height:1.3; color:#eddbc8; }
+#arrival-open:hover strong { text-decoration:underline; text-underline-offset:3px; }
+#arrival-close { width:42px; height:44px; display:grid; place-items:center; align-self:flex-start; color:#d5bba8; }
+#arrival-close svg { width:18px; height:18px; }
+#arrival-close:hover { color:white; }
+.page-head:has(#telegram-toggle:not([hidden])) { align-items:center; }
+#telegram-toggle { margin-top:12px; }
+#telegram-panel { margin-top:12px; padding:16px; border:1px solid var(--control-edge); background:var(--control-surface); border-radius:12px; }
+#telegram-panel p { margin:0 0 12px; font-size:14px; line-height:1.55; max-width:76ch; }
+#telegram-panel small { display:block; font-size:12px; line-height:1.55; margin-top:10px; color:var(--muted); }
+#telegram-panel a { text-decoration:none; }
+#telegram-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#telegram-actions .secondary { min-height:42px; }
+#telegram-open { background:#f9e6c6; color:#321b11; }
+#telegram-manual { margin:10px 0 0; width:100%; min-height:86px; background:#221918; border:1px solid var(--control-edge); border-radius:6px; color:var(--text); padding:10px; font:13px monospace; }
+#arrival:not([hidden]) ~ .toast { bottom:126px; }
+@media(prefers-reduced-motion:no-preference) { #arrival:not([hidden]) { animation:toast-in .22s ease-out; } }
+@media(max-width:400px) {
+ #arrival .art { width:50px; height:62px; }
+ #arrival-open { gap:9px; }
+ .arrival-copy strong { font-size:15px; }
+}
+</style>
 </head>
 <body>
   <div class="shop-backdrop" aria-hidden="true">
@@ -1436,7 +1478,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
       </div>
     </section>
-    <div class="page-head" id="page-head" hidden><h1 class="page-title" id="page-title"></h1></div>
+    <div class="page-head" id="page-head" hidden>
+      <h1 class="page-title" id="page-title"></h1>
+      <button id="telegram-toggle" class="secondary" aria-expanded="false" aria-controls="telegram-panel" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 10 22 3l-4 18-8-7-8-4ZM10 14 22 3"/></svg>В Telegram
+      </button>
+    </div>
+    <section id="telegram-panel" aria-label="Уведомления в Telegram" hidden>
+      <p id="telegram-help"></p>
+      <div id="telegram-actions">
+        <a class="secondary" id="telegram-open" target="_blank" rel="noopener noreferrer">Открыть бота ↗</a>
+        <button class="secondary" id="telegram-copy">Скопировать список</button>
+        <button class="secondary" id="telegram-next" hidden>Дальше →</button>
+      </div>
+      <textarea id="telegram-manual" aria-label="Команда для бота" readonly hidden></textarea>
+      <small>После изменения избранного отправь список заново. Проверка примерно раз в 15 минут. Чтобы отключить уведомления, отправь боту /stop.</small>
+    </section>
     <div class="notice" id="notice" role="status" hidden></div>
     <section class="controls interactive-only" aria-label="Поиск и фильтры">
       <div class="toolbar">
@@ -2995,6 +3052,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </section>
     <div id="detail-more"></div>
   </dialog>
+  <aside id="arrival" aria-label="Избранное в продаже" hidden>
+    <button id="arrival-open" data-tab="saved" aria-live="polite"></button>
+    <button id="arrival-close" aria-label="Скрыть уведомление"><span data-icon="close"></span></button>
+  </aside>
   <div id="toast" class="toast" role="status" hidden></div>
   <!--
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
@@ -3636,6 +3697,139 @@ async function getShop() {
   if (older) return older;
   throw new Error('Shop unavailable');
 }
+// Remember each sale, including a return that happened between visits.
+let savedSales = read('savedSales', {});
+const arrival = $('#arrival');
+let arrivalTimer;
+function hideArrival() {
+  arrival.hidden = true;
+  $('#arrival-open').textContent = '';
+}
+function syncSavedSales(addedKey) {
+  if (state.shopStatus !== 'live' || state.shop?.day !== isoDay(Date.now())) {
+    hideArrival();
+    $('#saved-count').classList.remove('unread');
+    $('#saved-count').removeAttribute('title');
+    return;
+  }
+  const now = Date.now();
+  const next = {};
+  const unread = [];
+  let announce = false;
+  const visible = !document.hidden && !state.selected;
+  for (const [key, item] of state.saved) {
+    const direct = directOffer(item);
+    const offer = direct ?? cheapestIncluded(includedOffers(item));
+    if (!offer) continue;
+    const previous = savedSales[key];
+    const kind = direct ? 'direct' : 'included';
+    const fresh = !previous || Date.parse(offer.inDate) > previous.at ||
+      (direct && previous.kind === 'included');
+    const pending = key !== addedKey && !(visible && state.tab === 'saved') &&
+      Boolean(fresh || previous?.pending);
+    const shown = pending && !fresh && previous.shown;
+    if (pending) {
+      unread.push({item, offer, direct});
+      if (!shown && visible) announce = true;
+    }
+    next[key] = {at:now, kind, pending, shown:Boolean(pending && (visible || shown))};
+  }
+  savedSales = next;
+  write('savedSales', next);
+  const badge = $('#saved-count');
+  badge.classList.toggle('unread', unread.length > 0);
+  if (!unread.length) {
+    badge.removeAttribute('title');
+    hideArrival();
+    return;
+  }
+  badge.title = 'В продаже · ' + itemsCount(unread.length);
+  if (!visible || (!announce && arrival.hidden)) return;
+  const {item, offer, direct} = unread[0];
+  const price = number.format(offer.price) + ' ' + (offer.currency && offer.currency !== 'V-Bucks' ? offer.currency : 'В-баксов');
+  const more = unread.length - 1;
+  const heading = more ? 'В продаже · ' + itemsCount(unread.length) : item.name;
+  const info = more ? 'Открыть избранное →' : (direct ? '' : 'В комплекте за ') + price;
+  $('#arrival-open').innerHTML = art(item) + `<span class="arrival-copy">
+    <small>Избранное в магазине</small><strong>${esc(heading)}</strong><span>${esc(info)}</span></span>`;
+  arrival.hidden = false;
+  if (announce) {
+    clearTimeout(arrivalTimer);
+    arrivalTimer = setTimeout(() => {
+      if (!arrival.matches(':hover, :focus-within')) hideArrival();
+    }, 14000);
+  }
+}
+$('#arrival-close').addEventListener('click', hideArrival);
+window.addEventListener('storage', event => {
+  if (event.key === 'rotatsiya.v1.savedSales') {
+    savedSales = read('savedSales', {});
+    if (!Object.values(savedSales).some(sale => sale.pending)) {
+      hideArrival();
+      $('#saved-count').classList.remove('unread');
+      $('#saved-count').removeAttribute('title');
+    }
+  }
+  if (event.key === 'rotatsiya.v1.saved') {
+    state.saved = new Map(read('saved', []));
+    render();
+  }
+});
+
+const botName = 'NutellaTracker_bot';
+let telegramPart = 0;
+let telegramList = '';
+function closeTelegramPanel() {
+  $('#telegram-panel').hidden = true;
+  $('#telegram-toggle').setAttribute('aria-expanded', 'false');
+  telegramPart = 0;
+}
+function prepareTelegram() {
+  const keys = [...state.saved.values()].filter(showSavedItem).map(item => item.key);
+  const list = keys.join(' ');
+  if (telegramList !== list) telegramPart = 0;
+  telegramList = list;
+  const commands = ['/sync'];
+  for (const key of keys) {
+    if (commands.at(-1).length + key.length > 1350) commands.push('/add');
+    commands[commands.length - 1] += ' ' + key;
+  }
+  const command = commands[telegramPart];
+  const manual = $('#telegram-manual');
+  if (manual.value !== command) manual.hidden = true;
+  manual.value = command;
+  const tooMany = keys.length > 500;
+  $('#telegram-actions').hidden = tooMany;
+  $('#telegram-next').hidden = telegramPart >= commands.length - 1;
+  const label = commands.length > 1 ? 'Часть ' + (telegramPart + 1) + ' из ' + commands.length + '. ' : '';
+  $('#telegram-help').textContent = tooMany ? 'Бот принимает до 500 предметов.' :
+    label + 'Отправь готовое сообщение в @' + botName +
+    '. При первом запуске нажми «Старт». Если поле ввода пустое, скопируй список здесь и вставь его в чат. ' +
+    (commands.length > 1 ? 'Отправь все части по порядку. ' : '') +
+    'Бот получит коды всех предметов из избранного (' + keys.length + ').';
+  $('#telegram-open').href = 'https://t.me/' + botName + '?text=' + encodeURIComponent(command);
+}
+$('#telegram-toggle').addEventListener('click', () => {
+  if (!$('#telegram-panel').hidden) return closeTelegramPanel();
+  prepareTelegram();
+  $('#telegram-panel').hidden = false;
+  $('#telegram-toggle').setAttribute('aria-expanded','true');
+});
+$('#telegram-next').addEventListener('click', () => {
+  telegramPart++;
+  prepareTelegram();
+});
+$('#telegram-copy').addEventListener('click', async () => {
+  const manual = $('#telegram-manual');
+  try {
+    await navigator.clipboard.writeText(manual.value);
+    toast('Список скопирован. Отправь его боту в Telegram.');
+  } catch {
+    manual.hidden = false;
+    manual.select();
+  }
+});
+
 function loadShop() {
   if (state.shopInFlight) return state.shopInFlight;
   $('#reload').disabled = true;
@@ -3654,6 +3848,7 @@ function loadShop() {
     } finally {
       state.shopInFlight = null;
       $('#reload').disabled = false;
+      syncSavedSales();
       render();
       if (state.selected) renderDetail();
     }
@@ -3709,6 +3904,7 @@ function switchTab(tab) {
     loadCatalog();
     loadSchedule();
   }
+  if (state.tab === 'saved') syncSavedSales();
   if (state.tab !== 'shop') refreshPriceArchive();
 }
 
@@ -4120,6 +4316,9 @@ function render() {
   const activeSaved = [...state.saved.values()].filter(showSavedItem).length;
   $('#saved-count').hidden = !activeSaved;
   $('#saved-count').textContent = activeSaved;
+  $('#telegram-toggle').hidden = state.tab !== 'saved' || !activeSaved;
+  if ($('#telegram-toggle').hidden) closeTelegramPanel();
+  else if (!$('#telegram-panel').hidden) prepareTelegram();
   document.querySelectorAll('.tabs [data-tab]').forEach(button => {
     if (button.dataset.tab === state.tab) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -7074,6 +7273,7 @@ function toggleSaved(item, fromDetail = false) {
   if (already) state.saved.delete(item.key);
   else state.saved.set(item.key, item);
   const persisted = write('saved', [...state.saved]);
+  syncSavedSales(already ? null : item.key);
   toast(!persisted ? 'Браузер разрешил сохранить изменения только до закрытия страницы.'
     : already ? 'Убрано из избранного' : 'Добавлено в избранное');
   render();
@@ -7173,6 +7373,7 @@ $('#detail').addEventListener('close', () => {
   $('#detail').removeAttribute('data-item-key');
   state.selected = null;
   state.detailRequest++;
+  syncSavedSales();
 });
 document.addEventListener('keydown', event => {
   if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey
@@ -7215,6 +7416,7 @@ setInterval(() => {
   }
 }, 1000);
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() - lastRefresh <= 60_000) syncSavedSales();
   if (!document.hidden && Date.now() - lastRefresh > 60_000) {
     lastRefresh = Date.now();
     loadShop();
