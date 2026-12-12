@@ -16,6 +16,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    env:
+      BOT_CONFIGURED: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
     permissions:
       contents: write
     steps:
@@ -23,7 +25,9 @@ jobs:
         with:
           persist-credentials: false
       - run: node --test bot/alerts.test.mjs
-      - run: node bot/run.mjs
+      - name: Check Telegram connection and process subscriptions
+        if: env.BOT_CONFIGURED == 'true'
+        run: node bot/run.mjs
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}

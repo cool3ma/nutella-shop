@@ -66,7 +66,7 @@ async function run() {
   console.log('Checked the current rotation.');
 }
 
-if (!token) console.log('Waiting for TELEGRAM_BOT_TOKEN in Actions secrets.');
+if (!token) throw Error('Missing TELEGRAM_BOT_TOKEN');
 else run().catch(error => {
   // Never log HTTP URLs, incoming updates, chat IDs or API response bodies.
   console.error(/^(Telegram |GitHub state |Shop not current|Empty shop|Fortnite shop)/.test(error.message)
