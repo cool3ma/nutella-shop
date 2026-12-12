@@ -1437,7 +1437,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .turn-badge svg {width:17px;height:17px;}
 .turn-badge:hover,.turn-badge:focus-visible,#detail [data-turn-open] {background:#ffe5bd;color:#381e14;border-color:#deb68a;}
 #detail [data-turn-open]:hover {background:#fff0d9;}
-#detail [data-turn-open] svg {width:20px;height:20px;}
+#detail [data-turn-open] svg {width:20px;height:20px;flex-shrink:0;}
+#detail [data-turn-open]:disabled {
+ background:#ffffff04;border:1px solid #ffe4c22b;color:#ccbfb0;cursor:default;
+ opacity:1;padding:7px 12px;text-align:left;gap:9px;white-space:normal;
+}
+#detail [data-turn-open]:disabled svg {color:#b09b8a;}
+#detail [data-turn-open] small {display:block;margin-top:3px;font-size:11px;line-height:1.2;color:#b29f91;font-weight:420;}
+#detail [data-turn-open][data-retry-turn] {background:transparent;color:#ffe1bd;border-color:#785844;text-align:left;}
+@media(max-width:420px) {
+ #detail [data-turn-open]:disabled,#detail [data-turn-open][data-retry-turn] {justify-content:flex-start;flex-basis:100%;}
+}
 #detail.viewing-turn :is(#detail-content,#detail-more) {display:none;}
 #turntable {background:#181412;color:#fff4e3;}
 .turn-header {display:flex;align-items:center;gap:12px;padding:11px 61px 11px 12px;min-height:64px;}
@@ -1449,9 +1459,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #turn-stage video {width:100%;height:100%;object-fit:contain;position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none;}
 #turn-stage video:active {cursor:grabbing;}
 #turn-message {z-index:1;pointer-events:none;color:#f9ddc0;padding:16px;text-align:center;font-size:14px;}
-#turn-other {margin:0 auto 16px;display:block;}
-#turn-stage:has(video[hidden]) {height:140px;}
-#turn-stage:has(video[hidden]) ~ :is(.turn-controls,#turn-hint) {display:none;}
+#turn-stage iframe {position:absolute;inset:0;width:100%;height:100%;border:0;background:#201916;}
+#turntable.model-view .turn-controls {display:none;}
+#turntable.model-view #turn-hint {padding:13px 15px 15px;}
+#turntable.model-view #turn-stage {height:min(67dvh,630px,120vw,calc(90dvh - 128px));}
+#turn-hint small {display:block;margin-top:5px;font-size:11px;color:#b39d8b;}
 #detail.viewing-turn #emote-player {display:none;}
 .turn-controls {display:flex;align-items:center;gap:16px;padding:10px 18px 0;}
 #turn-toggle {flex:none;border-radius:50%;background:#ffe5bd;color:#351c16;width:42px;height:42px;}
@@ -3114,7 +3126,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <input id="turn-range" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение обзора" aria-describedby="turn-hint">
       </div>
       <p id="turn-hint">Потяни скин влево или вправо, чтобы повернуть его</p>
-      <button class="secondary" id="turn-other" hidden>Другие варианты просмотра</button>
     </section>
     <section class="detail-section emote-player" id="emote-player" aria-label="Видео эмоции" tabindex="-1" hidden>
       <div id="emote-frame"></div>
@@ -4153,7 +4164,7 @@ function card(item) {
       <span class="item-name">${esc(item.name)}</span>
       <span class="card-price"${state.tab === 'shop' ? '' : ` data-card-price="${esc(ref)}"`}>${cardPriceMarkup(item, offer)}</span></span>
     </button>
-    ${item.type === 'outfit' ? `<button class="turn-badge" data-turn-card="${esc(ref)}" aria-label="Обзор 360° · ${esc(item.name)}" ${turntables.has(item.key) ? '' : 'hidden'}>${icon('rotate')}360°</button>` : ''}
+    ${item.type === 'outfit' ? `<button class="turn-badge" data-turn-card="${esc(ref)}" aria-label="Обзор 360° · ${esc(item.name)}" ${hasTurn(item.key) ? '' : 'hidden'}>${icon('rotate')}360°</button>` : ''}
     <button class="icon-button saved-button" data-save="${esc(ref)}" aria-pressed="${saved}" aria-label="${saved ? 'Убрать из избранного' : 'В избранное'}" title="${saved ? 'Убрать из избранного' : 'В избранное'}">${icon('heart')}</button>
   </article>`;
 }
@@ -5010,12 +5021,367 @@ const emotePreviews = new Map([
   ['item:eid_landlubbers', { video: 'mwdkGUsG9GQ' }]
 ]);
 
+// Public Sketchfab embeds curated by exact Fortnite outfit ID.
+const outfitModels = new Map([
+  ["item:character_stagecue_chalk","06fce8b310da4b46be31d457a814392d"], // 1-Ball · GatoBugadoBR
+  ["item:character_billy","9cbf25f528e74386abedafa9b9c90c2f"], // A Goat · nuzifever
+  ["item:character_bananaadventure","f29be1b9ca95477dac6549d53a33c10b"], // Adventure Peely · GatoBugadoBR
+  ["item:character_stormaviator","7e00eb40816d47a8930e84ad507c309d"], // Aerial Assault Bomber · GatoBugadoBR
+  ["item:cid_189_athena_commando_f_exercise","8db17cb2ff2f4883aa58a3d72f58cf58"], // Aerobic Assassin · fortniteskins
+  ["item:cid_701_athena_commando_m_bananaagent","cffa754f3a13476cac0ca4acef36560e"], // Agent Peely · Neut2000
+  ["item:character_soupgoal","b37491c28bb4475f8fbe8210ac5d9ae0"], // Agony · GatoBugadoBR
+  ["item:character_silverbellmarine","118320500dde4bba9f5d4079a8769f9f"], // Airphorian · GatoBugadoBR
+  ["item:cid_a_033_athena_commando_m_smallfry_z73ek","e6ddaf18ef684fe2a80dee3461f01114"], // Ant-Man · sketchsupreme
+  ["item:character_liftingaura_wave","89976a4389ad4e27801e0d0622908db6"], // Aphrodite · GatoBugadoBR
+  ["item:cid_772_athena_commando_m_sandcastle","cf6203929fa646daa9aab21d9d0d4b4a"], // Aquaman · sketchsupreme
+  ["item:cid_182_athena_commando_m_modernmilitary","d0eca54651e94da8b086743eae908974"], // Archetype · stairwave
+  ["item:character_goldaccomplishment","a1e67d2978aa402f86e7a48c99c12d36"], // Ares · GatoBugadoBR
+  ["item:character_selenecobra_stride","99e7b91a917947648dc0ec2d6d85f54b"], // Artemis · GatoBugadoBR
+  ["item:cid_397_athena_commando_f_treasurehunterfashion","b1052ff5de2c48e9812e51b664f5b3b0"], // Aura · sketchsupreme
+  ["item:cid_834_athena_commando_m_axl","fe488558e34a4e7da248178bffc55743"], // Axo · GatoBugadoBR
+  ["item:character_lumpymuddy","adb96ed3f4ea49bd8fe1580e1fe56120"], // Ballerina Cappuccina · GatoBugadoBR
+  ["item:cid_338_athena_commando_m_dumplingman","88e99eb4926c46aea98b02a1f26ce88f"], // Bao Bros · SSLeaker
+  ["item:cid_543_athena_commando_m_llamahero","99cb111895da4c99ab718db3ac3c70aa"], // Bash · stairwave
+  ["item:character_driftfable","e873a154e6664e3099d8d279d281fef7"], // Batman (Pen & Ink) · GatoBugadoBR
+  ["item:cid_528_athena_commando_m_blackmondayhouston_7dgbt","ad924988be734ad29eaca1801a0f40a9"], // Batman Comic Book Outfit · Neut2000
+  ["item:cid_a_092_athena_commando_m_broccoli_pr297","bf2f6a06a1dd4425927fa4e9db42a7a7"], // Beast Boy · Neut2000
+  ["item:cid_185_athena_commando_m_durrburgerhero","8fbce8834bdf48caba9b32644d0fa37b"], // Beef Boss · fortniteskins
+  ["item:character_biomehose","af972787b3e84849a64d26c7cc09a4bf"], // Ben Tennyson · GatoBugadoBR
+  ["item:character_wartybrine_sus","ab009754ab0645d3b3f842e9d9afeb23"], // Big Dill · GatoBugadoBR
+  ["item:cid_035_athena_commando_m_medieval","deacc97b8d264b45b4589a8fa5e09dc8"], // Black Knight · sketchsupreme
+  ["item:cid_a_160_athena_commando_m_seesawslipper","72f22690981a455fa6561b0b33267e21"], // Bloodsport · sketchsupreme
+  ["item:cid_a_191_athena_commando_m_alienflora","f5fb5d65338141c4a59a8e6b759fee20"], // Bloom · GatoBugadoBR
+  ["item:character_swampfish","b0e20e3009f646549a5ac27da038306e"], // Bogstick · GatoBugadoBR
+  ["item:cid_662_athena_commando_m_flameskull","9773e54ee5f24fde8677beee854f451d"], // Bonehead · GatoBugadoBR
+  ["item:character_vanceguard","bcbab06efa2040939fb1b38501afcd13"], // Bounty Hunter Torin · GatoBugadoBR
+  ["item:cid_414_athena_commando_f_militaryfashion","fcf117cf0f07460d9069145a60b2b4f3"], // Bracer · stairwave
+  ["item:cid_429_athena_commando_f_neonlines","289e6767e64e44aa9aafcbaa5c8a8ff4"], // Breakpoint · SSLeaker
+  ["item:character_shiverflame_ace","0e5a1fd68637453d99107d1ed57ad461"], // Brite Raider · GatoBugadoBR
+  ["item:character_cosmicsquatter","76b8d80052c94dedbf115ba5ecccf5fb"], // Budge · GatoBugadoBR
+  ["item:character_prawntwine","3bc1f88770234202857cd8f9149e3136"], // Bugs Bunny · GatoBugadoBR
+  ["item:cid_742_athena_commando_m_chocobunny","532d6ff82450458caf179c8b85e2234e"], // Bun Bun · GatoBugadoBR
+  ["item:character_taperslink","a426c717608c4a3e9fd67e46e3155133"], // Buzz Lightyear · GatoBugadoBR
+  ["item:cid_331_athena_commando_m_taxi","0c22a120fe5f4c18a864e4e1f7712dff"], // Cabbie · stairwave
+  ["item:cid_807_athena_commando_m_candyapple_b1u7x","5911fea44ca442faae9208f9ac161821"], // Captain America · Neut2000
+  ["item:character_herbhutch_breath","f0516726df184ab0a605f943d3930ca3"], // Captain Jones · GatoBugadoBR
+  ["item:cid_115_athena_commando_m_carbideblue","4f3c80f169164287a055dfd0859afc6e"], // Carbide · GatoBugadoBR
+  ["item:character_zencrash","51e8e119cd5041d79708a9fee8523229"], // Carter Wu · TheRealmGeno
+  ["item:character_casinoreaper_die","e0c87ae499cd4e5594c9bfe69eacfe62"], // Cassidy Quinn · GatoBugadoBR
+  ["item:cid_486_athena_commando_f_streetracerdrift","f28d661bcd634fd5ad2fa5d61f0ee90b"], // Catalyst · GatoBugadoBR
+  ["item:cid_514_athena_commando_f_toxickitty","817f29327aab483b9ca78a875d8a8545"], // Catastrophe · stairwave
+  ["item:cid_530_athena_commando_f_blackmonday_1bv6j","907ca032ee8c4c86a374df9b1572fde6"], // Catwoman Comic Book Outfit · stairwave
+  ["item:cid_a_094_athena_commando_f_cavern_33lmc","4e3f69bd9be04451acc9ad579f716c93"], // Catwoman Zero · Neut2000
+  ["item:character_gatehound_spectral","959758f63e6d46309405384ca3894478"], // Cerberus · GatoBugadoBR
+  ["item:character_mallardvantagefncs","61dad898151641fca8d006b0d2c1acde"], // Champion Drake · GatoBugadoBR
+  ["item:cid_598_athena_commando_m_mastermind","1cac4fec61a8491b92d3f2950676e6c1"], // Chaos Agent · sketchsupreme
+  ["item:cid_788_athena_commando_m_mastermind_ghost","abf63bd23c2b4d03a59b4f660431f984"], // Chaos Double Agent · GatoBugadoBR
+  ["item:cid_a_211_athena_commando_m_psyche_jwqp3","a608a2e85c67405b8c07984e96faaa38"], // Chaos Origins · GatoBugadoBR
+  ["item:cid_673_athena_commando_f_arcticcamo_slate","88c4a826935d4313b47cb5627774b045"], // Chill Count · lordquon
+  ["item:cid_168_athena_commando_m_shark","48c6c9e53f0246d98bf7b6b2879487eb"], // Chomp Sr. · fortniteskins
+  ["item:cid_a_024_athena_commando_f_skirmish_qw2bq","9c382f116b2f4ffcb75b436d4ace13d5"], // Chun-Li · PeelyPerson
+  ["item:cid_203_athena_commando_m_cloakedstar","c83dbad0589b4dc28376e62219ff0edc"], // Cloaked Star · stairwave
+  ["item:cid_291_athena_commando_m_dieselpunk02","0252b4123bb043c6be10312e2483435b"], // Cloudbreaker · stairwave
+  ["item:character_funkyfeather_cap","b2d9024a23b04b13a32975026f7699a4"], // Cluster · GatoBugadoBR
+  ["item:character_clawedraven","5bbeabff26454c559be224467b8ef18e"], // Corvus · elbuffaloart
+  ["item:cid_803_athena_commando_f_sharksuit","7e95a52136594ecf9836bc343e328dd9"], // Cozy Chomps · GatoBugadoBR
+  ["item:cid_086_athena_commando_m_redsilk","9eff9e480d09410d8ef6029f28901434"], // Crimson Scout · stairwave
+  ["item:cid_152_athena_commando_f_carbideorange","f916c090c18f4fc4875e833c78fd67ac"], // Criterion · fortniteskins
+  ["item:character_felinewarrior","7615bae410c94277b308f320e6fecce7"], // Curious · GatoBugadoBR
+  ["item:character_skiffgrind","e17449cf7443415b87be25b61676fe4d"], // D.Va · GatoBugadoBR
+  ["item:character_notchgnarl","3b1d72feecf34d5d93ee3733b02fbbc1"], // Daffy Duck · GatoBugadoBR
+  ["item:character_lilac","b0281a0a05274c9c98e467076b97ee50"], // Dahlia · GatoBugadoBR
+  ["item:character_mistmylar_claw","32cdc3cf3387439f8a0b8d126c268f41"], // Daigo · GatoBugadoBR
+  ["item:cid_895_athena_commando_m_delisandwich","bd22e55138134bf38d6d16fa9fa46b87"], // Daredevil · sketchsupreme
+  ["item:cid_105_athena_commando_f_spaceblack","83be221ac070423d9b3d1c8aa23b949d"], // Dark Vanguard · stairwave
+  ["item:cid_088_athena_commando_m_spaceblack","fe85df39e6784942a3823098d3512e09"], // Dark Voyager · sketchsupreme
+  ["item:character_spaceplunge","76a5a11e2ee7472e951a5e433a91669f"], // Dark Voyager (Reality Redacted) · GatoBugadoBR
+  ["item:character_steedshimmer_shire","fd20205a693c4936976278a415781bd2"], // Dasha · GatoBugadoBR
+  ["item:cid_705_athena_commando_m_donut","d1098004d7f5474eb1c5cdd6112376b1"], // Deadpool · Neut2000
+  ["item:cid_319_athena_commando_f_nautilus","26d5467d5de4400986d98b03322413a2"], // Deep Sea Dominator · stairwave
+  ["item:cid_405_athena_commando_f_masako","5898dff4b7e74601b70f69918df68651"], // Demi · SSLeaker
+  ["item:cid_466_athena_commando_m_weirdobjectscreature","99f26cfaf7954f8993baf8e353ec4da9"], // Demogorgon · GatoBugadoBR
+  ["item:cid_a_060_athena_commando_m_daytrader_8mro2","b99f1fabb16e401aaf78f9131ae34d5a"], // Diamond Hanz · Neut2000
+  ["item:cid_846_athena_commando_m_hightowerdate","ea3ba08811cf48f0bd863aa05d06ecb5"], // Doctor Doom · sketchsupreme
+  ["item:character_anglepatch_lodge","a4d7a65ef3d74983a2b3a27577c16f2d"], // Doom · GatoBugadoBR
+  ["item:character_rankedspeeder","0fba42b74e8c4896b08e7806a1a0f530"], // Drakon Steel Rider · GatoBugadoBR
+  ["item:cid_161_athena_commando_m_drift","6e62b095ebf643ad9fa454b427991d30"], // Drift · fortniteskins
+  ["item:character_chainmail","bfe351e7e5b24ae9b432f0df39f647dc"], // Dusty · GatoBugadoBR
+  ["item:cid_a_051_athena_commando_m_hiphare","f7ef602b19214debb0b350db9af55ff2"], // Dutch · Vuryos
+  ["item:character_livelysugar_syrup","31a95a3670594a3195a7928c49ec5cfa"], // Dylan · GatoBugadoBR
+  ["item:cid_170_athena_commando_f_luchador","2a7a9895421c4c21a8078bba005986fe"], // Dynamo · fortniteskins
+  ["item:character_boomshot_blam","2342689d14ff4f63b88add5792ef3c7c"], // Dynamo TNTina · GatoBugadoBR
+  ["item:cid_083_athena_commando_f_tactical","fa52d6676fa243b9bed620162765a0f2"], // Elite Agent · sketchsupreme
+  ["item:character_cozymechanic_hen","66d37950b4204c4b9853a0ea2f3c06d1"], // Elite Jules · GatoBugadoBR
+  ["item:character_pipershelf_pearl","5324a323aa47478eb0ce23c172b3c514"], // Emma Frost · GatoBugadoBR
+  ["item:character_dandyflare","3e4138c864a24bc0961d29fc1def311e"], // Emperor Zurg · GatoBugadoBR
+  ["item:character_silenttempo","239ad790c7c34e5b858c629efc5888d2"], // Era · GatoBugadoBR
+  ["item:character_fondaim","f166d7db5841451b96ffef040bd33f41"], // Esme · GatoBugadoBR
+  ["item:character_briskreign","922a60769e94441ba281ee0f1f78d4cb"], // Exalted Ice King · GatoBugadoBR
+  ["item:cid_a_198_athena_commando_m_cerealbox","254c44ca800c4d8b87087e5efa63c585"], // Fabio Sparklemane · GatoBugadoBR
+  ["item:cid_504_athena_commando_m_lopex","992a9929cdf04535bee25d05e7d37117"], // Fennix · GatoBugadoBR
+  ["item:character_sharkfry","0c0577d4b20e4480afe4f2edd2c65bee"], // Finn Maw · GatoBugadoBR
+  ["item:cid_336_athena_commando_m_dragonmask","247975c98d5741ee86ad4322f45038bc"], // Firewalker · GatoBugadoBR
+  ["item:cid_156_athena_commando_f_fuzzybearind","67ecd30e4f55453791b959184b65971e"], // Fireworks Team Leader · fortniteskins
+  ["item:character_sherwolf_gnash","657c5db4de72436e96760c026142f481"], // Fletcher Kane · GatoBugadoBR
+  ["item:cid_132_athena_commando_m_venus","c566d4224e4a420ba82b895f28698d86"], // Flytrap · fortniteskins
+  ["item:cid_a_214_athena_commando_m_critterfrenzy_ydm1l","0e8d66cb3d4b486b9172f320f70b520f"], // Frankenstein's Monster · samierh49
+  ["item:cid_465_athena_commando_m_puffyvest","0459679f10994f279d47504fb45062b4"], // Gage · stairwave
+  ["item:cid_175_athena_commando_m_celestial","eee85fa050494ae59b2ce54d091026c4"], // Galaxy · sketchsupreme
+  ["item:character_sheerwill_blot","ec719344e4054f2b98ca333332d7e0a2"], // Geno · TheRealmGeno
+  ["item:cid_870_athena_commando_m_kevincouture","576134b499ec4bceb4c594ea9ca56ebe"], // Geometrik · GatoBugadoBR
+  ["item:cid_234_athena_commando_m_llamarider","bd17e53681e24aef97ff643c37b874d8"], // Giddy-up · GatoBugadoBR
+  ["item:cid_479_athena_commando_f_davinci","72bce9c820ff45c18fdfe594950beb50"], // Glow · xenswapperfn
+  ["item:character_stridemicedeep","c5d54f684fbd45da84c1a417bc06a3d8"], // GM08 · manusleeves
+  ["item:character_blondejaw","db0c6b0251194371ad1bedd0cda897e6"], // Godzilla Evolved · GatoBugadoBR
+  ["item:character_heistsleek","3a4ba4d51d6447dcb679557859bff803"], // Gold Blooded Ace · GatoBugadoBR
+  ["item:character_gongfiddle","42f0dee5fcb746f0a75f9b505a4e824a"], // Grace Ashcroft · GatoBugadoBR
+  ["item:character_phonecharger","e06c96c3fc204720a25556fac2c2fc7f"], // Green Roots Billie · GatoBugadoBR
+  ["item:character_wingedeye","995aefdeb98e4715bfe967351d3559ff"], // Greta Grim · GatoBugadoBR
+  ["item:cid_155_athena_commando_f_gumshoe","0fef53ed0b784d6db9f4b72317d89e2f"], // Gumshoe · fortniteskins
+  ["item:character_wordunity","63c0049e8a97406280aa6cab3ddfa531"], // Gwen Tennyson · GatoBugadoBR
+  ["item:character_darkstance_inferno","8ad4824f1fb2432897e9962952b9a771"], // Hades · GatoBugadoBR
+  ["item:cid_a_452_athena_commando_f_barium","6aa3f76dd6464055bb0d711f87def181"], // Hana · GatoBugadoBR
+  ["item:character_saxopop","2b46cc4449c44282b4b6a448a9fe3d01"], // Hana Park · GatoBugadoBR
+  ["item:cid_704_athena_commando_f_lollipoptrickster","282b570a94ac4a58893d61706b64b618"], // Harley Quinn · Neut2000
+  ["item:cid_a_171_athena_commando_f_stands_d","ef27f65bac194e68ad35a9325f41c586"], // Harmonizer · GatoBugadoBR
+  ["item:cid_128_athena_commando_f_hazmat","a0ba3d93372b49f4ad5a8ec561b6f411"], // Hazard Agent · stairwave
+  ["item:character_rebeltempo","dcb62fb1acdc46aeaaf1d4dcd2e9c49b"], // He-Man · GatoBugadoBR
+  ["item:character_cupidevil","4aba60204fe44eaa9f833465e83e7793"], // Heartbreak Ranger · GatoBugadoBR
+  ["item:cid_345_athena_commando_m_lovellama","e6d6b6d57af444dfa9f88ee9bb2ca456"], // Heartbreaker · GatoBugadoBR
+  ["item:character_rebarghoul","79bb274eb65a48a985d9fbcf066e82e8"], // Heartbreaker Shadow · GatoBugadoBR
+  ["item:character_localtalent_daisy","c993fa530b4649cab496251ac42dece0"], // Heatwave PJ · GatoBugadoBR
+  ["item:cid_608_athena_commando_f_modernwitch","737f1fd90ea54047a61f02ee0b2d2a13"], // Hemlock · maverxsion
+  ["item:character_oysterknock","3bc62f77338e4404a3f0e601a564901e"], // Hero Baymax · GatoBugadoBR
+  ["item:character_brightdisk","51a95e88fae446e6a4ca2723d64a3ba5"], // Heroic Hope · GatoBugadoBR
+  ["item:character_silentnovel_vane","eb19af095b3e4ddfa9b2b97c244c2da1"], // Homer Simpson · GatoBugadoBR
+  ["item:character_flinttwirl","676026e7a9dd4cabb4f264d11970c2a5"], // Hoshimachi Suisei · GatoBugadoBR
+  ["item:cid_163_athena_commando_f_viking","6c98e26e3b12479b9c464c4ad3beb3dd"], // Huntress · fortniteskins
+  ["item:cid_346_athena_commando_m_dragonninja","2e0bcae594144f4ab33275bf1df0d1b2"], // Hybrid · GatoBugadoBR
+  ["item:character_berrytartriver","6936ce6a6afc49e3b09b4c5e445655e9"], // Ice Spice · GatoBugadoBR
+  ["item:character_lattestir","238c6a12c6cb4dd1babda1a27808732b"], // Ichigo Kurosaki · GatoBugadoBR
+  ["item:cid_313_athena_commando_m_kpopfashion","96736ae9ec554a73a01b309ddffc69aa"], // IKONIK · SSLeaker
+  ["item:character_dazzle","becf7833c4bc451dbcfde4dcf840be10"], // Imani · GatoBugadoBR
+  ["item:cid_660_athena_commando_f_bandageninjablue","47929a71cb0d4a959bca0da11342fcb6"], // Indigo Kuno · sketchsupreme
+  ["item:character_agilerug","34e52222bd5c4d78af6e0bf2936caed5"], // Iron Man · sketchsupreme
+  ["item:character_mercurialstorm","ab3c9796e4894821b5c52ddd42bae625"], // Iron Man Zero · TheRealmGeno
+  ["item:character_honorbracejoust","82d49c262ff249d4a0290943d6af1993"], // IShowSpeed · GatoBugadoBR
+  ["item:character_bananacake","db9475555cfd4623b6bff5eb9cfadad3"], // Island Adventure Peely · GatoBugadoBR
+  ["item:cid_a_199_athena_commando_m_spacechimp","8905ec09315046e394866f90a334903a"], // J.B. Chimpanski · mineturtle79
+  ["item:cid_244_athena_commando_m_pumpkinsuit","7e9a7e4d8a1a4cb7a846f6670843c267"], // Jack Gourdon · stairwave
+  ["item:character_polishedjade_mind","8b027a4e54cf4d6aacbca8e14d9e9103"], // Jade · GatoBugadoBR
+  ["item:character_recipewhole","c2839a3a04ad404abf28926b65f7cc17"], // Jax · GatoBugadoBR
+  ["item:cid_842_athena_commando_f_hightowerhoneydew","14b38e9f5a3946ed88af460e17701454"], // Jennifer Walters · Neut2000
+  ["item:character_sphericaldefense","e35adfffa7b54f8ba028a4355ae2fd1b"], // Jing · GatoBugadoBR
+  ["item:character_bountypond","8faa80c897194e0f8ff73d0eb163df0e"], // Jinu · GatoBugadoBR
+  ["item:cid_a_431_athena_commando_m_jonesyorange","afd80e1f231842fabdfa4ea470e83cd7"], // Jones Unchained · TheRealmGeno
+  ["item:cid_a_406_athena_commando_m_rebirthfresh","4b5e19b141ee4a82a0e610b07945381f"], // Jonesy the Secondst · GatoBugadoBR
+  ["item:character_traffichat_boba","758e7352791d4cbab9268361f59c7109"], // Joss · GatoBugadoBR
+  ["item:character_kelplinencalcium","6b5cbc418d484b6fb6f25462975e871c"], // Juice WRLD · GatoBugadoBR
+  ["item:cid_770_athena_commando_f_mechanicalengineer","bc55663f88ee438489a53e9a116c8f25"], // Jules · sketchsupreme
+  ["item:character_lazaruslens","b8746a4065014712844df727dd883255"], // Kado Thorne · GatoBugadoBR
+  ["item:character_essayviewmyth","1fb3252bf64b49de82cc7ca0694ed4f5"], // Kai Cenat · GatoBugadoBR
+  ["item:character_excitedcyan","51989b5648264ae4bd7646b3ca67db66"], // Katalina · GatoBugadoBR
+  ["item:character_spacefeline","76f1bd3988584346b3bd355d1581a45b"], // Katt · GatoBugadoBR
+  ["item:character_tealmink_pelt","88a741def7a44723ab5068353698176b"], // Keisha Cross · GatoBugadoBR
+  ["item:character_cubicvice_dual","fbe97f0a126f4f5da4fae92c57838444"], // Kendo · GatoBugadoBR
+  ["item:cid_631_athena_commando_m_galileokayak_vxldb","8f1595c75e154bac97c1a4cfdd36fa5c"], // Kylo Ren · SSLeaker
+  ["item:character_iciclecane_bright","ad6e5622b6384fa1aa3fbcfa450d37cc"], // Lady Windfrost · GatoBugadoBR
+  ["item:cid_a_186_athena_commando_m_lars","20263c255a1140d6b1afbeff86b03d48"], // Lars · GatoBugadoBR
+  ["item:cid_a_031_athena_commando_m_builder","2a9ea6ef988744bdbb28677b6c898242"], // Lazarbeam · Neut2000
+  ["item:character_lemoncartcleaner","73bac6f3663444fd93b34f2aa044ed3e"], // LBC '93 Dogg · GatoBugadoBR
+  ["item:character_fallvalleyblink","5f849e91f81a463a9240ca97f392073e"], // Leon S. Kennedy · GatoBugadoBR
+  ["item:character_spatialtravelwatt","c736c4c0325a4fb4899b5b529d323d45"], // Lightrider · GatoBugadoBR
+  ["item:character_lilsplit_sprinkles","7a5fdddf31d341acb7721c868d4393f1"], // Lil Split · GatoBugadoBR
+  ["item:character_retrowheels","5c86fb61cd0c4a189bf7f79344723eb6"], // Lina Scorch · GatoBugadoBR
+  ["item:character_feathermudlounge","a9bfca60290840cf917ead10e0192aeb"], // Lionel Messi · GatoBugadoBR
+  ["item:character_brinegleam","b33820c17e094c54bef81b05bdb44f07"], // Lola Bunny · GatoBugadoBR
+  ["item:cid_275_athena_commando_m_sniperhood","8b9d4c87a14d42d19be49b159800c497"], // Longshot · stairwave
+  ["item:character_rosychuckle","725774533c48492f8291a512b1e76c45"], // Lt. Winter · GatoBugadoBR
+  ["item:character_rebelfur","8d858f1adbcd4506843e5cf9cfdf2d58"], // Lycan West · GatoBugadoBR
+  ["item:cid_973_athena_commando_f_mechstructor","19dd4fd06e4c43b6843aed4f71cdbb86"], // Machinist Mina · GatoBugadoBR
+  ["item:character_indiebucket","c1540b0c094740a4ae0ab81cae1db75e"], // Mae · GatoBugadoBR
+  ["item:cid_164_athena_commando_m_viking","065231fda16b4843b2e175c61a23cced"], // Magnus · fortniteskins
+  ["item:cid_960_athena_commando_m_cosmos","92cc2754e8d649b4846047175f234566"], // Mandalorian · sketchsupreme
+  ["item:cid_a_034_athena_commando_f_catburglar","eb1f066b068d480b9c7c64f9524e2750"], // Marigold · sketchsupreme
+  ["item:cid_333_athena_commando_m_squishy","fd14ba3046dc43d5b9ba1f4286181d83"], // Marshmello · sketchsupreme
+  ["item:cid_169_athena_commando_m_luchador","90f37e1938b24c9faff3388b34a72c62"], // Masked Fury · fortniteskins
+  ["item:cid_971_athena_commando_m_jupiter_s0z6m","2c3eb35536ba4a1195ef407883af035e"], // Master Chief · Neut2000
+  ["item:cid_a_418_athena_commando_m_armadillorobot","b72b6e92f1ef4a3a957f8dc4e1328a46"], // Mecha Strike Commander · GatoBugadoBR
+  ["item:cid_475_athena_commando_m_multibot","93f79010952742c8825c5afc89d458f5"], // Mecha Team Leader · sketchsupreme
+  ["item:character_megatoof_valve","99f90347aecf45859e2ed954a329a34c"], // Megalo Don · GatoBugadoBR
+  ["item:character_chillcat","b2a78768e7394d11a1f566233f5dd34c"], // Meow Skulls · GatoBugadoBR
+  ["item:character_goldcat_claw","e4e577096d9742e0b4586b873f2eebf6"], // Meowdas · GatoBugadoBR
+  ["item:cid_693_athena_commando_m_buffcat","26c29064f05247649df8a04928484786"], // Meowscles · GatoBugadoBR
+  ["item:cid_694_athena_commando_m_catburglar","23ca8a5c57674b7d984e802e2ed4a436"], // Midas · sketchsupreme
+  ["item:cid_080_athena_commando_m_space","408ef9fcf29043d0bd7057bf28776855"], // Mission Specialist · fortniteskins
+  ["item:cid_a_317_athena_commando_f_lateral_hikn9","332244d56e0a4f02966299f56114edc0"], // MJ (No Way Home) · Neut2000
+  ["item:character_vouchtrig","2ecfae3ece08401184b3a43df6962c82"], // Mordecai · GatoBugadoBR
+  ["item:character_citrusspoon","beaf5895cb944081966c6e7f2fab602c"], // Mr. Incredible · 4130ff15fe394c239cc064b5286c43
+  ["item:character_lettuce","798caa33e3f84dfe90f4c006cb3c74b7"], // MrBeast · PeelyPerson
+  ["item:cid_186_athena_commando_m_exercise","0878568651624d5da5fbaa4a7b6b6015"], // Mullet Marauder · fortniteskins
+  ["item:character_soilblend_haunt","2643d2f738424fec83bbd920f9277aed"], // Mysterio · GatoBugadoBR
+  ["item:cid_377_athena_commando_f_darkshaman","8420c0191df346fca996476770037460"], // Nightwitch · stairwave
+  ["item:character_coatcheck","ae989e7bb23e44c69e1dc5efc07eec49"], // Nike Goddess · GatoBugadoBR
+  ["item:cid_159_athena_commando_m_gumshoedark","d2edad59c0e1416883071775dcc80502"], // Noir · fortniteskins
+  ["item:character_slicevine_loopplum","1a8e811fdc5345148251f4d7bc46f08d"], // Nyanja · GatoBugadoBR
+  ["item:character_lexablitz","251049c138dd493d97a6733d9b0dc322"], // Oathbound Lexa · GatoBugadoBR
+  ["item:cid_153_athena_commando_f_carbideblack","13521040256148f6ac201e0da6e83780"], // Oblivion · sketchsupreme
+  ["item:cid_116_athena_commando_m_carbideblack","2d22241740ed4978814f0bf39c4615d8"], // Omega · sketchsupreme
+  ["item:cid_245_athena_commando_f_durrburgerpjs","e76ce935410b4db191993a4a66f878af"], // Onesie · David.Castillo.Lumbreras1
+  ["item:cid_994_athena_commando_m_lexa","910648e29d8b45189bd0aae36092c59e"], // Orin · GatoBugadoBR
+  ["item:cid_190_athena_commando_m_streetracerwhite","dda5bdb02fff4d8f8b0b6d754d27b966"], // Overtaker · fortniteskins
+  ["item:cid_534_athena_commando_m_peelymech","1437d6ee7efb4cebb6e21c73693c8e2a"], // P-1000 · Neut2000
+  ["item:cid_187_athena_commando_f_fuzzybearpanda","42e53ad288a04250a465c7b86b60a502"], // P.A.N.D.A Team Leader · fortniteskins
+  ["item:character_speedypeas_sprig","e02649380be54ed3a179c9fae9026bfe"], // Peabody · GatoBugadoBR
+  ["item:character_bananaphilosopher","fb4b1476bf564674ba8bc34fc68823a3"], // Peelosopher Bananocrates · GatoBugadoBR
+  ["item:character_troutwrist_spine","e655c7b616464aa99fd2fffd770447fe"], // Peelverine · GatoBugadoBR
+  ["item:character_fairyflex","9ccbc89975c1453395aca6a704d74bdb"], // Persephone · GatoBugadoBR
+  ["item:character_fuzzydarkness","db752be097244f43b05005dd1706d4fe"], // Phantom Guff · GatoBugadoBR
+  ["item:character_ectocat","205237a928474166a4a683aa29a163fc"], // Phantom Meowscles · GatoBugadoBR
+  ["item:character_summitreedgrit","c1112a7dbae8471b92f1e705df593600"], // Playboi Carti · GatoBugadoBR
+  ["item:cid_921_athena_commando_f_parcelpetal","43e27249d5094cefa455f8efe4bb3e8c"], // Poison Ivy · Neut2000
+  ["item:character_agarbelly","43432b1d12f943b78e94301a4d5a3cc5"], // Pomni · GatoBugadoBR
+  ["item:character_tideking_regal","bf0e6cddc2cb4956b60d264dba8f5285"], // Poseidon · GatoBugadoBR
+  ["item:cid_383_athena_commando_f_cacti","605a706078684f20bf3e33bcc10a125d"], // Prickly Patroller · stairwave
+  ["item:character_orinchai","193664b367124f3daa0d11ff58d01ba6"], // Prince Orin · GatoBugadoBR
+  ["item:cid_872_athena_commando_f_teriyakifishprincess","ace754f667f84b9e8c812aac96c7992e"], // Princess Felicity Fish · GatoBugadoBR
+  ["item:cid_737_athena_commando_f_donutplate","08e45b3a5e314d55826f1d5c96eef255"], // Psylocke · sketchsupreme
+  ["item:character_buffcatcruise","7600d700c68144dea9d2be5140bbbcf7"], // Purradise Meowscles · GatoBugadoBR
+  ["item:cid_103_athena_commando_m_bunny","0ba2fbc01bb241c3aa471fbac76a6110"], // Rabbit Raider · stairwave
+  ["item:cid_165_athena_commando_m_darkviking","64f0c5dd90834044be3489e5cf601aa8"], // Ragnarok · fortniteskins
+  ["item:cid_554_athena_commando_f_militiamascotcuddle","17ab6de1ca29424aaa43b3c6fd3424d7"], // Ragsy · stairwave
+  ["item:character_clayplug","0a86b65d4aa6447aaba359879a7b5cdd"], // Rap Boy Reloaded · GatoBugadoBR
+  ["item:character_berrytartbrunt","621c2beddea54110b9d0c8d8b96503c0"], // Rap Princess Ice Spice · GatoBugadoBR
+  ["item:cid_135_athena_commando_f_jailbird","bf418e7cf376488dad98bed8a4ae3088"], // Rapscallion · stairwave
+  ["item:cid_031_athena_commando_m_retro","dc33e645760e4bd2a6ffcdaafc4e0a80"], // Raptor · fortniteskins
+  ["item:cid_102_athena_commando_m_raven","77274829e1634096a1e2e541c6fb25a9"], // Raven · fortniteskins
+  ["item:character_fuzzyclaw","eeddbc39d89c4a7abe2d88ead0acdb0f"], // Raven Team Syd · GatoBugadoBR
+  ["item:cid_162_athena_commando_f_streetracer","e0a3b28bebc84ca7a23770bb975f4625"], // Redline · fortniteskins
+  ["item:character_kartrocket","f88150907ab54bdb8e5f527112dc9821"], // Redline Racer · GatoBugadoBR
+  ["item:cid_179_athena_commando_f_scuba","43ab53ac359844bc8fe4edeb015e80ca"], // Reef Ranger · fortniteskins
+  ["item:character_boredom","cc7f08be4d5f40c9b53887ee482642ef"], // Remi · GatoBugadoBR
+  ["item:cid_028_athena_commando_f","0251e84376e04ab7b9ef02f034cac3f0"], // Renegade Raider · sketchsupreme
+  ["item:character_rushrustle","839946c26fb34ea69c6c9b00d4b57f1b"], // Renegade Rebel · GatoBugadoBR
+  ["item:cid_339_athena_commando_m_robottrouble","36bca0c5a8764278a6c9896b4a7a96b9"], // Revolt · stairwave
+  ["item:character_strategicspur_blast","26d8ed9b81f5445995d7bc9c08da4e3c"], // Ringmaster Scarr · GatoBugadoBR
+  ["item:character_voidspray","f952c971903741029a6b8be663f78af7"], // Rival Hope · GatoBugadoBR
+  ["item:character_forestjeangrowl","ad70710180194dc2a1d242930de00639"], // Roan of Arc · GatoBugadoBR
+  ["item:cid_a_046_athena_commando_f_assembler","9c31902aef3a4055ab0e9f2af653a966"], // Robo-Ray · GatoBugadoBR
+  ["item:cid_090_athena_commando_m_tactical","ef9f44e2ca0a4c85bf85182f3bb2be62"], // Rogue Agent · sketchsupreme
+  ["item:character_budblossom","e071d321dc8144d981bfc603b94743b8"], // Rosalind · GatoBugadoBR
+  ["item:cid_096_athena_commando_f_founder","904aa9d2284349b4b28f428c4af35198"], // Rose Team Leader · fortniteskins
+  ["item:cid_113_athena_commando_m_blueace","c49d701de1bd4213ac666779697b16dd"], // Royale Bomber · fortniteskins
+  ["item:cid_527_athena_commando_f_streetfashionred","e25d7e151e2e4146b55df9c6d50ac8aa"], // Ruby · stairwave
+  ["item:character_feraltrash","b75f234f8a264ece9c063dc07dedc8f5"], // Rufus · GatoBugadoBR
+  ["item:character_quickburst_plains","c7cd213099f84a638b7776f9faec273a"], // Rust · GatoBugadoBR
+  ["item:character_poolswirl","04fd257886c04aea974678649e5010f7"], // Ryūji · GatoBugadoBR
+  ["item:character_dimeblanketknot","fc16c4b32b7e48f181c2d496df33deae"], // Sabrina Carpenter · GatoBugadoBR
+  ["item:character_dorsaldance","53069a57ef56486cbe1e01677b628802"], // Safety First Steve · GatoBugadoBR
+  ["item:character_saltlattice","af6a19cb1f064d45aab07c40a496406e"], // Sakara · GatoBugadoBR
+  ["item:character_florabrisk","0f1fe4e50a2b4fa7b5422675b0bc6be1"], // Santa 'Brina · GatoBugadoBR
+  ["item:character_pastelglazegift","b28a6d3ca1aa46eaac56b98e3961f3e9"], // Santa Suit Mariah · raulbila95
+  ["item:cid_a_077_athena_commando_f_armoredengineer","8e0f0b07c85b471db565774652766048"], // Scrapknight Jules · samierh49
+  ["item:cid_373_athena_commando_m_pirate01","81e12a540ac247ed82307f67ca2ff545"], // Sea Wolf · stairwave
+  ["item:cid_098_athena_commando_f_stpatty","e00d605391c6405790788bde7acb6de6"], // Sgt. Green Clover · stairwave
+  ["item:cid_178_athena_commando_f_streetracercobra","e5b6880c032d4f339a59f69cbe17892f"], // Shade · stairwave
+  ["item:character_ironlilac_sly","b5311705cb414876a0be9b7efb8ff141"], // Shadow Blade Hope · GatoBugadoBR
+  ["item:cid_376_athena_commando_m_darkshaman","5f0c7419ca554a2a9e09f83591321562"], // Shaman · stairwave
+  ["item:character_trickcrate","35024efa0b644b59bfe334f0d0f0262c"], // She-Ra · GatoBugadoBR
+  ["item:character_doughdisk","0b29116170374aaa812e9556f759e76e"], // She-Venom · GatoBugadoBR
+  ["item:cid_509_athena_commando_m_wisemaster","141c70f0ec9c428ba33810f84a70f54f"], // Shifu · SSLeaker
+  ["item:cid_348_athena_commando_f_medusa","ad21c065f776474db3c30b8e4c5b5a8c"], // Sidewinder · stairwave
+  ["item:character_ethicalnoggin","cbf21e1c832244b4b70a2fca3eecf82a"], // Skull Commander · GatoBugadoBR
+  ["item:cid_142_athena_commando_m_wwiipilot","39213a5005cd45579b69fea8f5b9f9fb"], // Sky Stalker · stairwave
+  ["item:cid_690_athena_commando_f_photographer","55a0f2bed81c422ba99d455f78d10210"], // Skye · sketchsupreme
+  ["item:character_kelplinenmagnesium","dcf1c1feec184ffab0eecdc5295fb9e5"], // Slayer Juice WRLD · GatoBugadoBR
+  ["item:cid_167_athena_commando_m_tacticalbadass","e75d80e097aa406e9f1618d7956f6e57"], // Sledgehammer · fortniteskins
+  ["item:cid_154_athena_commando_m_gumshoe","d5b6466b967249a2ad4181ae10904926"], // Sleuth · fortniteskins
+  ["item:character_heavyroar","c7de5f8619424710bb195c259d5a4bd6"], // Slim Shady · GatoBugadoBR
+  ["item:cid_531_athena_commando_m_sleepytime","da5dc2568da14f9aa25a0244308cff02"], // Slumber · GatoBugadoBR
+  ["item:cid_a_006_athena_commando_m_convoytarantula_641pz","eabab8d8df0046679ad70290d6f7e643"], // Snake Eyes · sketchsupreme
+  ["item:character_lemoncartgranite","dcc2a84dc311417da393b67d579bb011"], // Snoop Dogg · GatoBugadoBR
+  ["item:cid_a_462_athena_commando_m_stamina","ce180abf403243efadcf6d4740a09838"], // Son Goku · GatoBugadoBR
+  ["item:cid_615_athena_commando_f_bane","a938c8162b9d4bd993eb7f1a00fef208"], // Sorana · TheRealmGeno
+  ["item:cid_485_athena_commando_f_sparkleremix","53b9333b51994b4fb51aa5c292cf7fd9"], // Sparkle Supreme · GatoBugadoBR
+  ["item:cid_248_athena_commando_m_blackwidow","3b2f825e716a4eea9f5c5e4252e91e89"], // Spider Knight · stairwave
+  ["item:cid_a_293_athena_commando_m_parallelcomic","d4dcc913d1ac4982a44573acdf138c55"], // Spider-Man · sketchsupreme
+  ["item:cid_a_316_athena_commando_m_lateral_k8xd9","acbd52e7045a4a9dabcd23e81287a4e2"], // Spider-Man (No Way Home) · Neut2000
+  ["item:character_voltaichuntress","b946f578e7d54b6ba71bd16b5cadc55e"], // Spirit Hunter Saeko · GatoBugadoBR
+  ["item:character_squibblysquid","de91854fe04e46b19e3de062ae3b7f3a"], // Squibbly · GatoBugadoBR
+  ["item:cid_158_athena_commando_f_starsandstripes","1502d889ce324e14a8a29396c4d7487c"], // Star-Spangled Ranger · fortniteskins
+  ["item:cid_157_athena_commando_m_starsandstripes","c95d66da94d74e649edb82e0265ac726"], // Star-Spangled Trooper · fortniteskins
+  ["item:cid_253_athena_commando_m_militaryfashion2","2d30cad82a1f40ffac9b3e7f76057794"], // Summit Striker · GatoBugadoBR
+  ["item:cid_176_athena_commando_m_lifeguard","1346db0988e84c709e7ccbcd2ae01b82"], // Sun Tan Specialist · fortniteskins
+  ["item:character_sunshine","49c11cc37ddd4461b2e05540c15e32ae"], // Sunspot · GatoBugadoBR
+  ["item:cid_191_athena_commando_m_sushichef","74f169aea91944419fbf98f91e5a0b30"], // Sushi Master · fortniteskins
+  ["item:character_primeorder","5ba476b03f25437f828b39da3462f6ec"], // Svenja · GatoBugadoBR
+  ["item:character_emberrae","e8eb0676ed83470581069c4fed771d35"], // Sylvie · GatoBugadoBR
+  ["item:character_radiumfox_flame","64c16bc9444a465881d0fdaa9c8a7afc"], // T-60 Power Armor · GatoBugadoBR
+  ["item:cid_272_athena_commando_m_hornedmask","4ce7ed1a66cb4b8bac82cfd8c2b6b057"], // Taro · stairwave
+  ["item:cid_851_athena_commando_m_bittenhead","bd78942b89474892b34ac361223a9905"], // Tart Tycoon · WonstyGames
+  ["item:cid_a_128_athena_commando_m_menace","bec2f2b5b06246979a15186f2b44d2bf"], // Thanos · GatoBugadoBR
+  ["item:character_citadel","c303316e035448198df2f908bb45147f"], // The Ageless · GatoBugadoBR
+  ["item:character_watermolecules","51fd1aac872746f58ebe240456ae4ccc"], // The Ageless Explorer · GatoBugadoBR
+  ["item:cid_529_athena_commando_m_blackmondaykansas_hwd90","0da2082dd2cb4beda358a489b2557f2c"], // The Dark Knight Movie Outfit · Neut2000
+  ["item:character_tollbridge","d04433f69249453c847a85ad8743a85f"], // The Employee · GatoBugadoBR
+  ["item:character_foundkelp_bolt","94f45af8d93245e0be4a11ad5130e829"], // The Foundation (Reforged) · GatoBugadoBR
+  ["item:cid_288_athena_commando_m_iceking","52697a6a0e194067af17c1a06e16da3c"], // The Ice King · Professor_E12
+  ["item:cid_a_374_athena_commando_f_binary","8be96eb05f4649009a6f03125981f158"], // The Imagined · GatoBugadoBR
+  ["item:cid_922_athena_commando_m_parcelprank","ffd5ad863d9147068b3c5518c079f018"], // The Joker · Neut2000
+  ["item:character_prairieskip_forge","af2a1f1263a44d60bbdb3b475aa195c0"], // The Machinist · GatoBugadoBR
+  ["item:character_rosedepth_seed","a4a2dcc37cf048ceac3e77e55e095250"], // The Night Rose · GatoBugadoBR
+  ["item:cid_a_395_athena_commando_f_binarytwin","c625d9a451964dbd8ffdea9ce63ca987"], // The Order · GatoBugadoBR
+  ["item:character_vilesting_crude","e8b465189a8048c29de102c6039b05bf"], // The Order (Reforged) · GatoBugadoBR
+  ["item:cid_084_athena_commando_m_assassin","f2e60ae51cdb4e249238d7d292bb5b8b"], // The Reaper · fortniteskins
+  ["item:cid_140_athena_commando_m_visitor","675030b7ab7b4aa69bf636357ddf347b"], // The Visitor · fortniteskins
+  ["item:character_synthcontact","df9a1dba30c44b6a87d8028490fc75d5"], // The Visitor (Reality Unknown) · TheRealmGeno
+  ["item:character_speeddial","5368ced87a7b4fe5b02f398edc85cfec"], // The Weeknd · GatoBugadoBR
+  ["item:character_microleaf","653ed180eb5842089080300631adfb7c"], // Tom Lizard · TheRealmGeno
+  ["item:cid_a_356_athena_commando_m_weepingwoodstoon","7a53a01c8b7f4c689c8fbb09fa92e382"], // Toon Bushy · GatoBugadoBR
+  ["item:cid_a_200_athena_commando_f_ghosthunter","6017e536e1fb4c02845d9d822bbc7c9c"], // Torin · sketchsupreme
+  ["item:cid_127_athena_commando_m_hazmat","932e596ee82b4140811682c2ee6a3aa8"], // Toxic Trooper · fortniteskins
+  ["item:character_zirconsweep","bb2b27d4e0ce44c99efe8dfb39e913a9"], // Trace · GatoBugadoBR
+  ["item:character_loosecreep","ef797a30b04d430392b7949a3bfc6f62"], // Tracer · GatoBugadoBR
+  ["item:cid_703_athena_commando_m_cyclone","caf348a130014e79b18ef99cc3f59e4d"], // Travis Scott · s40028197
+  ["item:cid_624_athena_commando_m_teriyakiwarrior","91451b5966b44f9086665491bd155707"], // Triggerfish · GatoBugadoBR
+  ["item:character_choruspunt","c1ddabb6617142d18810c6e8a01002eb"], // Tung Tung Tung Sahur · GatoBugadoBR
+  ["item:cid_326_athena_commando_f_wavyman","71c3a6c06fba4de7b4a6e3a6fca7e439"], // Twistie · stairwave
+  ["item:cid_484_athena_commando_m_knightremix","28ab5e1232cc419d935ff84032d95bf8"], // Ultima Knight · sketchsupreme
+  ["item:character_denimequip_stock","216506e432f043b68dad005cd9a94b65"], // Undercover Skye · GatoBugadoBR
+  ["item:cid_814_athena_commando_m_bananasummer","16566d452384477fa8a9a77c1c5cec8b"], // Unpeely · GatoBugadoBR
+  ["item:cid_a_458_athena_commando_m_sunstar","e6ab2aa6ac0b46f99041cf4a81341f06"], // Unstuffed Guff · GatoBugadoBR
+  ["item:character_royalangst_tote","b7264d4629cb473ebce473e95d140b9d"], // Valentina · GatoBugadoBR
+  ["item:character_undergroundrebel_fashion","8aa3fdd8d85c4b1f88d1b2d51a9b84dd"], // Vengeance Jones · GatoBugadoBR
+  ["item:cid_133_athena_commando_f_deco","8d8d5bca1435448b9d7294259513e123"], // Ventura · fortniteskins
+  ["item:cid_129_athena_commando_m_deco","4efac48e9923417e899d87228bcb8a88"], // Venturion · fortniteskins
+  ["item:cid_160_athena_commando_m_speedyred","f55ed1492492417291c09794fce9d7c2"], // Vertex · fortniteskins
+  ["item:character_mincepounce","9e7620fd144544a2b57a14c8172ebdd7"], // Void Walker Lynx · GatoBugadoBR
+  ["item:character_lopexsnow","756b040a997541d29ecfeb587e67a74b"], // Volpez · GatoBugadoBR
+  ["item:character_mooseporch_math","bd102b6e08694dcd9cb7032d0b411027"], // War Machine · GatoBugadoBR
+  ["item:cid_095_athena_commando_m_founder","0ad6f4dda328459fa16135bbf22b4ce8"], // Warpaint · fortniteskins
+  ["item:character_ironclash","b299ead90da84e5182a7e900117fe2ce"], // Wastelander Dummy · GatoBugadoBR
+  ["item:character_roundthumb_nail","24f04c708c38443d85230f833ef35444"], // Wastelander Magneto · GatoBugadoBR
+  ["item:cid_188_athena_commando_f_streetracerwhite","06b4f9c620a3461fb1648f452d2491d7"], // Whiteout · fortniteskins
+  ["item:cid_757_athena_commando_f_wildcat","78dbd21a2f87420e9a66c50f56d0f635"], // Wildcat · sketchsupreme
+  ["item:character_weepingwoodsfestive","eae209e70ded40b5af993d19a90c64ec"], // Winterfest Bushranger · NarsunStudios
+  ["item:character_glamclaws","4fe8cdd7a22046d4bf3ef5542a7e194a"], // Wolfie · GatoBugadoBR
+  ["item:character_solosnooze","6833997858824d5b89feeee62c2ce207"], // Wonder Onesie · GatoBugadoBR
+  ["item:character_royalwonk","83f86fae62da487db4f8b509c3d6731b"], // Wonkee · GatoBugadoBR
+  ["item:cid_a_025_athena_commando_m_kepler_uen6v","7c33dc2dd9ee4babb4732b648953870f"], // Xenomorph · sketchsupreme
+  ["item:character_prickquill","f1b107a741d24011897db2e465c2f16b"], // Xerick · GatoBugadoBR
+  ["item:cid_266_athena_commando_f_llamarider","866a0727c85e45619cad595ed48f4ee1"], // Yee-Haw! · GatoBugadoBR
+  ["item:character_hangspec_screech","215c42b3e8b34a9e8c8c10028fa5f070"], // Yoo-mi · GatoBugadoBR
+  ["item:character_stunningmountain_armor","830225afb583433e8a8173317496b5e2"], // Zeus · GatoBugadoBR
+  ["item:cid_119_athena_commando_f_candy","0e2f7bba68ac47fd8d632c2f90068ba1"], // Zoey · fortniteskins
+]);
 // Keep exact-ID matches across shop rotations. Store only links, never video files.
 const turntables = new Map();
 const turnCache = new Map();
 const turnRequests = new Map();
 const turnChecked = new Map();
 const turnFailed = new Set();
+const turnErrors = new Map();
+const hasTurn = key => turntables.has(key) || (outfitModels.has(key) && !turnFailed.has(key));
 const turnQueue = new Map();
 const clipUrl = url => typeof url === 'string' &&
   /^https:\/\/cdn\.fn-api\.cc\/media\/video\/[\w-]+\/turntable-\d+x\d+\.(mp4|webm)$/.test(url);
@@ -5037,19 +5403,26 @@ function rememberTurn(key,video) {
   clearTimeout(turnSaveTimer);
   turnSaveTimer = setTimeout(()=>write('turntables',[...turnCache.values()]),500);
 }
+function updateTurnAction() {
+  const action = $('[data-turn-open]');
+  const key = state.selected?.key;
+  if (!action || !key) return;
+  const ready = hasTurn(key);
+  const waiting = !ready && turnRequests.has(key);
+  const reason = turnErrors.get(key);
+  const retry = !ready && !waiting && !!reason;
+  action.disabled = !ready && !retry;
+  action.toggleAttribute('data-retry-turn',retry);
+  action.innerHTML = ready ? icon('rotate') + 'Обзор 360°'
+    : waiting ? icon('rotate') + 'Ищем обзор…'
+    : retry ? icon('refresh') + '<span>Повторить<small>' + esc(reason) + '</small></span>'
+    : icon('rotate') + '<span>Обзор недоступен<small>Видео и 3D-модель не найдены</small></span>';
+}
 function updateTurnButtons() {
   for (const button of document.querySelectorAll('[data-turn-card]')) {
-    button.hidden = !turntables.has(state.rendered.get(button.dataset.turnCard)?.key);
+    button.hidden = !hasTurn(state.rendered.get(button.dataset.turnCard)?.key);
   }
-  const action = $('[data-turn-open]');
-  if (action) {
-    action.hidden = !turntables.has(state.selected?.key);
-    const loading = $('#detail-content [data-turn-loading]');
-    const other = $('#detail-content [data-outfit-video]');
-    const waiting = action.hidden && turnRequests.has(state.selected?.key);
-    if (loading) loading.hidden = !waiting;
-    if (other) other.hidden = (!action.hidden || waiting) && emotePlayer.hidden;
-  }
+  updateTurnAction();
 }
 let turnRefresh = 0;
 async function loadTurntables() {
@@ -5077,20 +5450,22 @@ let turnTimerQueue;
 function lookupTurn(item) {
   if (item?.type !== 'outfit' || !item.id || turntables.has(item.key) || turnFailed.has(item.key) ||
       turnChecked.get(item.key) > Date.now() || turnRequests.has(item.key)) return;
-  const request = fetchJson('https://prod.fn-api.cc/v1/cosmetics/br/'+encodeURIComponent(item.id),8500)
+  turnErrors.delete(item.key);
+  const request = fetchJson('https://prod.fn-api.cc/v1/cosmetics/br/'+encodeURIComponent(item.id),6500)
     .then(({data})=>{
-      if (data?.type?.value !== 'outfit' || keyFor(data.id) !== item.key) return;
+      if (data?.type?.value !== 'outfit' || keyFor(data.id) !== item.key) throw Error('Mismatch');
       rememberTurn(item.key,data.media?.video);
       turnChecked.set(item.key,Date.now()+1800000);
       if (turntables.has(item.key)) updateTurnButtons();
     })
     .catch(error=>{
+      if (error.message !== '404') turnErrors.set(item.key,'Не удалось проверить наличие обзора');
       turnChecked.set(item.key,Date.now()+(error.message === '404' ? 1800000 : 60000));
       if (error.message === '429') turnQueue.clear();
     })
     .finally(()=>{
       turnRequests.delete(item.key);
-      if (state.selected?.key === item.key) updateTurnButtons();
+      if (state.selected?.key === item.key) updateTurnAction();
     });
   turnRequests.set(item.key,request);
 }
@@ -5121,31 +5496,90 @@ const turnToggle = $('#turn-toggle');
 const turnRange = $('#turn-range');
 const turnMessage = $('#turn-message');
 let turnVideo = null;
+let turnModel = null;
+const turnHint = $('#turn-hint');
+const videoHint = turnHint.textContent;
+function releaseTurnMedia() {
+  clearTimeout(turnTimer);
+  if (turnVideo) {
+    const video = turnVideo;
+    turnVideo = null;
+    video.pause();
+    video.remove();
+    video.removeAttribute('src');
+    video.load();
+  }
+  turnModel?.remove();
+  turnModel = null;
+  turnPanel.classList.remove('model-view');
+  turnHint.textContent = videoHint;
+}
 function stopTurntable() {
   if (turnPanel.hidden) return;
-  const video = turnVideo;
-  turnVideo = null;
-  clearTimeout(turnTimer);
-  video.pause();
-  video.remove();
-  video.removeAttribute('src');
-  video.load();
+  releaseTurnMedia();
   turnPanel.hidden = true;
   $('#detail').classList.remove('viewing-turn');
   $('#detail').setAttribute('aria-labelledby','detail-title');
 }
 let turnTimer;
+function turnPlaybackError(item,reason) {
+  stopTurntable();
+  turnFailed.add(item.key);
+  turnErrors.set(item.key,reason);
+  turntables.delete(item.key);
+  turnCache.delete(item.key);
+  write('turntables',[...turnCache.values()]);
+  updateTurnButtons();
+  $('[data-turn-open]')?.focus({preventScroll:true});
+}
+function openModel(item) {
+  releaseTurnMedia();
+  const uid = outfitModels.get(item.key);
+  if (!uid) return turnPlaybackError(item,'Обзор не загрузился');
+  turnPanel.classList.add('model-view');
+  turnMessage.textContent = 'Загружаем 3D-модель…';
+  turnHint.innerHTML = 'Потяни, чтобы повернуть модель<small>Модель сообщества · Sketchfab</small>';
+  const frame = document.createElement('iframe');
+  turnModel = frame;
+  frame.title = '3D-модель · ' + item.name;
+  frame.allow = 'autoplay; fullscreen';
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.src = 'https://sketchfab.com/models/' + uid + '/embed?autostart=1&animation_autoplay=0&ui_hint=0';
+  // Cross-origin frames can fire load even for a retired model. Only treat an
+  // explicit "gone" response as missing; a busy oEmbed endpoint can be ignored.
+  const modelUrl = 'https://sketchfab.com/models/' + uid;
+  fetchJson('https://sketchfab.com/oembed?url=' + encodeURIComponent(modelUrl),6000).catch(error=>{
+    if (frame !== turnModel || !['404','410'].includes(error.message)) return;
+    outfitModels.delete(item.key);
+    if (turntables.has(item.key)) return turnPlaybackError(item,'Обзор не загрузился');
+    stopTurntable();
+    updateTurnButtons();
+    $('#close').focus({preventScroll:true});
+  });
+  const failed = () => {
+    if (frame === turnModel) turnPlaybackError(item,'Модель не загрузилась');
+  };
+  frame.onerror = failed;
+  frame.onload = () => {
+    if (frame !== turnModel) return;
+    clearTimeout(turnTimer);
+    turnMessage.textContent = '';
+  };
+  turnTimer = setTimeout(failed,20000);
+  $('#turn-stage').append(frame);
+}
 function showTurntable() {
   const item = state.selected;
-  const sources = turntables.get(item?.key);
-  if (!sources || !turnPanel.hidden) return;
-  const video = document.createElement('video');
-  $('#turn-other').hidden = true;
-  stopEmoteVideo();
-  turnVideo = video;
-  video.muted = video.loop = video.playsInline = true;
-  video.setAttribute('aria-label','Обзор 360° · ' + item.name);
-  video.disablePictureInPicture = true;
+  if (item?.type !== 'outfit' || !turnPanel.hidden) return;
+  if (!hasTurn(item.key)) {
+    turnFailed.delete(item.key);
+    turnChecked.delete(item.key);
+    turnErrors.delete(item.key);
+    lookupTurn(item);
+    updateTurnButtons();
+    if (!hasTurn(item.key)) return;
+  }
   $('#turn-name').textContent = item.name;
   turnMessage.textContent = 'Загружаем обзор…';
   turnRange.value = 0;
@@ -5156,6 +5590,13 @@ function showTurntable() {
   turnPanel.hidden = false;
   dialog.scrollTop = 0;
   $('#turn-back').focus({preventScroll:true});
+  const sources = turntables.get(item.key);
+  if (!sources) return openModel(item);
+  const video = document.createElement('video');
+  turnVideo = video;
+  video.muted = video.loop = video.playsInline = true;
+  video.setAttribute('aria-label','Обзор 360° · ' + item.name);
+  video.disablePictureInPicture = true;
   const updateToggle = () => {
     if (turnVideo !== video) return;
     turnToggle.innerHTML = icon(video.paused ? 'play' : 'pause');
@@ -5186,13 +5627,7 @@ function showTurntable() {
     clearTimeout(turnTimer);
     turnRange.disabled = turnToggle.disabled = true;
     const url = queue.shift();
-    if (!url) {
-      video.pause();
-      video.hidden = true;
-      turnMessage.textContent = 'Не удалось воспроизвести обзор 360° в этом браузере.';
-      $('#turn-other').hidden = false;
-      return;
-    }
+    if (!url) return openModel(item);
     turnMessage.textContent = 'Загружаем обзор…';
     $('#turn-stage').classList.toggle('transparent', url.endsWith('.webm'));
     video.src = url;
@@ -5230,33 +5665,22 @@ $('#turn-back').onclick = () => {
   stopTurntable();
   ($('[data-turn-open]:not([hidden])') || $('#close')).focus({preventScroll:true});
 };
-$('#turn-other').onclick = () => {
-  const key = state.selected.key;
-  turnFailed.add(key);
-  turntables.delete(key);
-  turnCache.delete(key);
-  write('turntables',[...turnCache.values()]);
-  stopTurntable();
-  updateTurnButtons();
-  $('#detail-content [data-outfit-video]')?.focus();
-};
 const emotePlayer = $('#emote-player');
 const emoteFrame = $('#emote-frame');
 
 function showcaseAction(item, current, record) {
-  const outfit = item.type === 'outfit';
-  if (!outfit && item.type !== 'emote') return '';
+  if (item.type === 'outfit') return '<button type="button" class="watch" data-turn-open aria-controls="turntable"></button>';
+  if (item.type !== 'emote') return '';
   const catalog = state.catalogByKey.get(item.key);
-  const preview = outfit ? null : emotePreviews.get(keyFor(item.id));
-  const extra = outfit ? 'data-outfit-video' + ((turntables.has(item.key) || turnRequests.has(item.key)) && emotePlayer.hidden ? ' hidden' : '') : '';
+  const preview = emotePreviews.get(keyFor(item.id));
   const video = [item.video, current?.video, catalog?.video, record?.data?.showcaseVideo, preview?.video]
     .find(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(value));
   if (video) {
     const expanded = !emotePlayer.hidden;
-    return `<button class="watch" type="button" ${extra} data-emote-video="${video}" data-emote-backup="${esc(preview?.backup ?? '')}" aria-controls="emote-player" aria-expanded="${expanded}">${icon('play')}<span>${expanded ? 'Свернуть видео' : outfit ? 'Видео скина' : 'Смотреть эмоцию'}</span></button>`;
+    return `<button class="watch" type="button" data-emote-video="${video}" data-emote-backup="${esc(preview?.backup ?? '')}" aria-controls="emote-player" aria-expanded="${expanded}">${icon('play')}<span>${expanded ? 'Свернуть видео' : 'Смотреть эмоцию'}</span></button>`;
   }
-  const search = new URLSearchParams({ search_query: firstValid(item.english, catalog?.english, item.name) + (outfit ? ' Fortnite outfit in game showcase' : ' Fortnite emote') });
-  return `<a class="watch" ${extra} href="https://www.youtube.com/results?${esc(search)}" target="_blank" rel="noopener noreferrer">${icon('play')}${outfit ? 'Найти обзор на YouTube ↗' : 'Найти видео эмоции'}</a>`;
+  const search = new URLSearchParams({ search_query: firstValid(item.english, catalog?.english, item.name) + ' Fortnite emote' });
+  return `<a class="watch" href="https://www.youtube.com/results?${esc(search)}" target="_blank" rel="noopener noreferrer">${icon('play')}Найти видео эмоции</a>`;
 }
 
 function stopEmoteVideo() {
@@ -5269,7 +5693,7 @@ function toggleEmoteVideo(button) {
     const { emoteVideo, emoteBackup } = button.dataset;
     if (!/^[a-zA-Z0-9_-]{11}$/.test(emoteVideo)) return;
     const frame = document.createElement('iframe');
-    frame.title = (state.selected.type === 'outfit' ? 'Видео скина «' : 'Видео эмоции «') + state.selected.name + '»';
+    frame.title = 'Видео эмоции «' + state.selected.name + '»';
     emotePlayer.setAttribute('aria-label',frame.title);
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
@@ -5287,8 +5711,7 @@ function toggleEmoteVideo(button) {
     stopEmoteVideo();
   }
   button.setAttribute('aria-expanded', String(!emotePlayer.hidden));
-  button.querySelector('span').textContent = emotePlayer.hidden ? (state.selected.type === 'outfit' ? 'Видео скина' : 'Смотреть эмоцию') : 'Свернуть видео';
-  if (state.selected.type === 'outfit') updateTurnButtons();
+  button.querySelector('span').textContent = emotePlayer.hidden ? 'Смотреть эмоцию' : 'Свернуть видео';
 }
 
 // BR pickaxes only. Animation classifications from Fortnite Wiki (2026-12-12),
@@ -7613,10 +8036,9 @@ function renderDetail() {
       <button class="secondary" data-detail-save aria-pressed="${saved}">${icon('heart')}${saved ? 'В избранном' : 'В избранное'}</button>
       ${url ? `<a class="watch" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Открыть в магазине Epic</a>` : ''}
       ${showcaseAction(item, current, record)}
-      ${item.type === 'outfit' && turnRequests.has(item.key) && !turntables.has(item.key) ? '<button class="watch" data-turn-loading disabled>Ищем обзор 360°…</button>' : ''}
-      ${item.type === 'outfit' ? `<button type="button" class="watch" data-turn-open aria-controls="turntable" ${turntables.has(item.key) ? '' : 'hidden'}>${icon('rotate')}Обзор 360°</button>` : ''}
       </div>
     </div></div>`;
+  updateTurnAction();
   $('#detail-more').innerHTML = `${parts.length ? `<section class="detail-section">
     <h3>${item.bundle ? 'Состав комплекта' : 'Вместе с предметом'} <small>${itemsCount(parts.length)}</small></h3>
     <div class="contents">${parts.map((part, index) =>
