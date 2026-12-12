@@ -26,9 +26,9 @@ async function run() {
   const bot = await telegram('getMe',{});
   if (bot.username?.toLowerCase() !== 'nutellatracker_bot') throw Error('Telegram bot name mismatch');
   const {state,save} = await storage(token);
-  if (state.menuVersion !== 1) {
+  if (state.menuVersion !== 2) {
     await telegram('setMyCommands',{commands:menu});
-    state.menuVersion = 1;
+    state.menuVersion = 2;
   }
   const updates = await telegram('getUpdates',{allowed_updates:['message'],limit:40,timeout:0});
   const replies = new Map();
@@ -41,7 +41,7 @@ async function run() {
     const user = state.users[id] ?? {keys:[], active:{}};
     if (m.message_id <= (user.lastMessage ?? 0)) continue;
     if (!state.users[id] && Object.keys(state.users).length >= 100) {
-      replies.set(id,'Сейчас все места для подписок заняты. Список не сохранён.');
+      replies.set(id,'Пока не могу подключить ещё один список. Бот уже отслеживает избранное 100 человек.');
       continue;
     }
     const pair = m.text.trim().match(/^\/start s1_([\w-]{43})$/);
@@ -80,7 +80,8 @@ async function run() {
         await sync(user,id,token);
         if (statusRequested.has(id)) replies.set(id,status(user));
       } catch {
-        if (statusRequested.has(id)) replies.set(id,'<b>Нет связи с сайтом</b>\nПоказываю последний сохранённый список. Попробую снова при следующей проверке.\n\n' + status(user));
+        if (statusRequested.has(id)) replies.set(id,'Пока не могу свериться с сайтом. Последний список у меня есть, но недавние изменения могли не дойти. Попробую ещё раз через 15 минут.' +
+          (user.paused ? '\n\n🔕 Уведомления на паузе. Нажми /resume, чтобы включить их.' : ''));
         console.warn('List sync unavailable. Keeping the last confirmed list.');
       }
     }));

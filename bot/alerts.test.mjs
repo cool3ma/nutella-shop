@@ -17,13 +17,22 @@ test('Individual prices take precedence and returning items trigger only once',(
   const offers = current(pack,single);
   const first = changes(user,offers,now);
   assert.match(first.messages[0],/<b>Один<\/b>\n<b>1\s200/);
-  assert.match(first.messages[0],/Только в комплекте «Комплект»\nЦена комплекта — <b>3\s000/);
+  assert.match(first.messages[0],/Отдельно не продаётся\.\nКомплект «Комплект» — <b>3\s000/);
   user.active = first.active;
   assert.deepEqual(changes(user,offers,now+1).messages,[]);
   user.active = changes(user,current(pack),now+2).active;
-  assert.equal(changes(user,offers,now+3).messages.length,1);
+  const solo = changes(user,offers,now+3).messages;
+  assert.equal(solo.length,1);
+  assert.match(solo[0],/Один<\/b> теперь можно купить отдельно\n\n<b>1\s200/);
   user.active = changes(user,new Map(),now+4).active;
   assert.equal(changes(user,offers,now+5).messages.length,1);
+});
+test('A single bundle price is clearly labeled, even if the outfit and bundle share a name',()=>{
+  const offers = current({...pack,bundle:{name:'Один'},outDate:'2026-12-27T23:59:59Z'});
+  const [message] = changes({keys:['item:hero'],active:{}},offers,now).messages;
+  assert.match(message,/🔔 <b>Один<\/b> уже в магазине/);
+  assert.match(message,/Весь комплект — <b>3\s000 В-баксов/);
+  assert.match(message,/28 декабря, 02:59 МСК/);
 });
 test('Stale, future, expired and free offers do not trigger alerts',()=>{
   assert.throws(()=>offersFor({date:'2026-12-11',entries:[pack]},null,now));

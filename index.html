@@ -1403,7 +1403,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 #tg[data-status="active"] #tg-action:hover,#tg[data-status="pending"] #tg-action:hover {background:#324959;}
 #tg-details {grid-column:2/-1; border-top:1px solid #ffffff20; padding-top:10px;}
-#tg-details p { max-width:76ch; }
+#tg-details p { max-width:76ch; white-space:pre-line; }
 .tg-row { display:flex; flex-wrap:wrap; gap:7px 16px; margin-top:12px; }
 #tg-relink { color:#e4d3c4; border:0; background:transparent; min-height:40px; font-size:13px; }
 #tg-relink:hover {text-decoration:underline;}
@@ -1514,8 +1514,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div id="tg-details" hidden>
         <p id="tg-hint"></p>
         <div class="tg-row">
-          <a id="tg-chat" target="_blank" rel="noopener noreferrer">Открыть @NutellaTracker_bot ↗</a>
-          <button type="button" id="tg-relink">Новая привязка</button>
+          <a id="tg-chat" target="_blank" rel="noopener noreferrer">Открыть бота ↗</a>
+          <button type="button" id="tg-relink">Подключить заново</button>
         </div>
       </div>
     </section>
@@ -3773,10 +3773,10 @@ function syncSavedSales(addedKey) {
   const {item, offer, direct} = unread[0];
   const price = number.format(offer.price) + ' ' + (offer.currency && offer.currency !== 'V-Bucks' ? offer.currency : 'В-баксов');
   const more = unread.length - 1;
-  const heading = more ? 'В продаже · ' + itemsCount(unread.length) : item.name;
-  const info = more ? 'Открыть избранное →' : (direct ? '' : 'В комплекте за ') + price;
+  const heading = more ? itemsCount(unread.length) + ' из избранного' : item.name;
+  const info = more ? 'Открыть избранное →' : (direct ? '' : 'За весь комплект — ') + price;
   $('#arrival-open').innerHTML = art(item) + `<span class="arrival-copy">
-    <small>Избранное в магазине</small><strong>${esc(heading)}</strong><span>${esc(info)}</span></span>`;
+    <small>Уже в магазине</small><strong>${esc(heading)}</strong><span>${esc(info)}</span></span>`;
   arrival.hidden = false;
   if (announce) {
     clearTimeout(arrivalTimer);
@@ -3822,26 +3822,26 @@ function telegramPanel() {
   panel.dataset.status = status;
   const pending = status === 'pending';
   const hints = {
-    off:'Узнай, когда предмет из избранного появится в магазине и сколько он стоит.',
-    pending:'Ждём подтверждения от Telegram. Если ты уже нажал «Старт», дождись ответа бота. Обычно это занимает около 15 минут.',
-    active:'Избранное подключено. Изменения отправляются боту автоматически.',
-    paused:'Уведомления на паузе. Отправь боту /resume, чтобы снова их получать.',
-    detached:'Сейчас подключён другой браузер. Можно привязать этот.',
-    expired:'Ссылка устарела. Нажми «Подключить», чтобы получить новую.'
+    off:'Как только бот заметит в магазине предмет из избранного, он пришлёт цену и срок продажи.',
+    pending:'Открой бота и нажми «Старт». Уже нажал? Ответ обычно приходит в течение 15 минут.',
+    active:'Избранное подключено. Меняй список здесь, бот обновит его сам.',
+    paused:'🔕 Уведомления на паузе. Отправь боту /resume, чтобы включить их снова.',
+    detached:'Бот следит за избранным из другого браузера. Хочешь переключить его на этот список?',
+    expired:'Ссылка устарела. Нажми «Подключить» ещё раз, и появится новая.'
   };
-  $('#tg-info').textContent = tgError || (tgBusy && !tgLink?.revision ? 'Создаём защищённую ссылку…' : hints[status]);
+  $('#tg-info').textContent = tgError || (tgBusy && !tgLink?.revision ? 'Готовим ссылку на бота…' : hints[status]);
   const details = $('#tg-details');
   const action = $('#tg-action');
   action.disabled = tgBusy && !tgLink?.revision;
   action.textContent = tgError ? 'Повторить' : ['off','expired','detached'].includes(status) ? 'Подключить'
-    : !details.hidden ? 'Свернуть' : pending ? 'Открыть бота' : 'Настроить';
+    : !details.hidden ? 'Свернуть' : pending ? 'Как подключить' : 'Настроить';
   action.setAttribute('aria-expanded',String(!details.hidden));
   const chat = $('#tg-chat');
   chat.hidden = !tgLink?.revision || ['expired','detached'].includes(status);
   chat.href = botUrl + (pending && tgLink?.revision ? '?start=s1_' + tgLink.code : '');
   $('#tg-hint').textContent = pending
-    ? (state.saved.size ? 'Открой чат и нажми «Старт». Бот будет следить за списком из этого браузера.' : 'Здесь пока пусто. Если подключить этот браузер, бот перестанет отслеживать прежний список. Сначала добавь предметы или открой сайт в браузере, где они сохранены.') + ' Ссылка личная, действует сутки. Не пересылай её.'
-    : 'Сердечко на сайте меняет список автоматически. Бот сверяет его с магазином примерно раз в 15 минут. В чате есть команды /status, /stop и /resume.';
+    ? (state.saved.size ? 'Кнопка откроет чат с @NutellaTracker_bot.' : 'Здесь пока пусто. Если продолжишь, этот список заменит прежний. Проверь, в том ли браузере ты открыл сайт.') + ' Ссылка действует сутки. Не пересылай её другим.'
+    : 'Бот проверяет магазин примерно раз в 15 минут.\n\n/status — проверить подключение\n/stop — поставить уведомления на паузу\n/resume — включить их снова';
   $('#tg-relink').hidden = !tgLink?.revision || !['active','paused'].includes(status);
 }
 async function tgSend() {
@@ -3857,7 +3857,7 @@ async function tgSend() {
   try {
     const keys = [...state.saved.keys()].sort();
     if (keys.length > 500) {
-      tgError = 'В избранном больше 500 предметов. Бот пока отслеживает прежний список.';
+      tgError = 'Бот может следить за 500 предметами. Сейчас их больше, поэтому список не обновился.';
       return;
     }
     const plain = encode(JSON.stringify(keys));
@@ -3888,7 +3888,7 @@ async function tgSend() {
     link.revision = update.revision;
     write('tgLink',link);
   } catch {
-    tgError = 'Нет связи с синхронизацией. Избранное осталось в браузере. Попробуем ещё раз автоматически.';
+    tgError = 'Не удалось связаться с ботом. Избранное осталось в браузере. Попробуем ещё раз, когда появится связь.';
   } finally {
     tgBusy = false;
     telegramPanel();
@@ -3903,13 +3903,13 @@ function queueTelegram() {
 function connectTelegram() {
   if (tgBusy) return;
   if (!crypto.subtle) {
-    tgError = 'Открой Nutella Shop по защищённой ссылке в обычном браузере.';
+    tgError = 'Для подключения открой сайт по ссылке https://cool3ma.github.io/nutella-shop/ в своём браузере.';
     return telegramPanel();
   }
   const link = {code:tg64(crypto.getRandomValues(new Uint8Array(32))),
     writer:tg64(crypto.getRandomValues(new Uint8Array(32))),status:'pending'};
   if (!write('tgLink',link)) {
-    tgError = 'Для подключения разреши сохранение данных сайта в браузере.';
+    tgError = 'Браузер не даёт сохранить подключение. Разреши сайту сохранять данные и попробуй снова.';
     return telegramPanel();
   }
   tgLink = link;
@@ -4203,8 +4203,8 @@ function renderNotice() {
   const notice = $('#notice');
   const status = state.shopStatus;
   notice.hidden = state.tab === 'catalog' || !state.shop || status === 'live';
-  notice.textContent = status === 'loading' ? 'Проверяем актуальность сохранённых данных.'
-    : 'Свежая ротация пока недоступна. Показан сохранённый ассортимент за ' + dated(state.shop?.day) + '.';
+  notice.textContent = status === 'loading' ? 'Проверяем, что сегодня в магазине…'
+    : 'Не удалось обновить магазин. Пока показываем, что было в продаже ' + dated(state.shop?.day) + '.';
 }
 function provenSale(item) {
   if (paidOffer(watchedPrice(item, state.history.get(item.key)?.data)) || paidOffer(state.bundlePrices.get(item.key))) return true;
@@ -4449,11 +4449,11 @@ function render() {
     return;
   }
   if ((isShop && state.shopStatus === 'error') || (state.tab === 'catalog' && state.catalogStatus === 'error')) {
-    results.innerHTML = `<div class="empty"><h2>${isShop ? 'Магазин' : 'Каталог'} сейчас недоступен</h2><p>Проверьте интернет и повторите загрузку.</p><button class="secondary" data-retry>Повторить</button></div>`;
+    results.innerHTML = `<div class="empty"><h2>Не удалось загрузить ${isShop ? 'магазин' : 'каталог'}</h2><p>Проверь подключение к интернету.</p><button class="secondary" data-retry>Попробовать ещё раз</button></div>`;
     return;
   }
   if (state.tab === 'saved' && !items.length) {
-    results.innerHTML = '<div class="empty"><h2>Пока здесь пусто</h2><p>Нажмите на сердечко возле предмета в магазине или каталоге.</p><button class="secondary" data-tab="catalog">Открыть каталог</button></div>';
+    results.innerHTML = '<div class="empty"><h2>Что ты ждёшь в магазине?</h2><p>Нажми ♡ на карточке скина, эмоции или другого предмета. Он появится здесь.</p><button class="secondary" data-tab="catalog">Открыть каталог</button></div>';
     return;
   }
   const sort = $('#sort').value;
@@ -4478,7 +4478,7 @@ function render() {
       results.innerHTML = '<p class="lookup-status" role="status">Загружаем расписание…</p>';
     } else if (isCatalog && sale === 'future' && !query.trim()) {
       results.innerHTML = (schedule || '') + '<div class="empty"><h2>Нет анонсированных предметов</h2></div>';
-    } else results.innerHTML = '<div class="empty"><h2>Предметы не найдены</h2><button class="secondary" data-clear>Сбросить фильтры</button></div>';
+    } else results.innerHTML = '<div class="empty"><h2>Ничего не нашлось</h2><p>Попробуй другое название или убери фильтры.</p><button class="secondary" data-clear>Сбросить поиск и фильтры</button></div>';
     return;
   }
   const page = filtered.slice(0, state.limit);
@@ -7376,7 +7376,7 @@ function toggleSaved(item, fromDetail = false) {
   const persisted = write('saved', [...state.saved]);
   queueTelegram();
   syncSavedSales(already ? null : item.key);
-  toast(!persisted ? 'Браузер разрешил сохранить изменения только до закрытия страницы.'
+  toast(!persisted ? 'Изменения сохранятся только до закрытия вкладки.'
     : already ? 'Убрано из избранного' : 'Добавлено в избранное');
   render();
   if (fromDetail) {

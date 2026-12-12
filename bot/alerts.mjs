@@ -45,34 +45,34 @@ export function offersFor(ru, en, now) {
 export const home = 'https://cool3ma.github.io/nutella-shop/';
 export const savedUrl = home + '#saved';
 export const menu = [
-  ['status','Что сейчас отслеживается'],
-  ['stop','Приостановить уведомления'],
-  ['resume','Возобновить уведомления'],
+  ['status','Проверить подключение и число предметов'],
+  ['stop','Поставить уведомления на паузу'],
+  ['resume','Снова получать уведомления'],
   ['help','Как подключить избранное']
 ].map(([command,description])=>({command,description}));
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const noun = new Intl.PluralRules('ru');
 const count = n => n + ' ' + ({one:'предмет',few:'предмета',many:'предметов'}[noun.select(n)] ?? 'предметов');
 export const validKey = key => typeof key === 'string' && /^(item|offer):[a-z0-9._:/-]{1,250}$/.test(key);
-export const invalidLink = 'Не удалось подключить избранное. Открой сайт в том браузере, где ты сохранил предметы, и нажми «Подключить» ещё раз.';
-const help = `<b>Когда любимый скин вернётся в магазин?</b>
+export const invalidLink = 'Не получилось связать этот чат с сайтом. Вернись в «Избранное» и открой бота по кнопке на сайте. Если ссылка устарела, нажми «Подключить» ещё раз.';
+const help = `Отметь сердечком скин, кирку или эмоцию в Nutella Shop. Когда предмет появится в магазине Fortnite, я напишу, сколько он стоит и до какого числа его можно купить.
 
-Напишу, когда предмет появится в магазине Fortnite. Укажу цену и срок продажи. Если доступен только комплект, отмечу это отдельно.
+<b>Как связать сайт с этим чатом</b>
+1. Открой «Избранное» в том браузере, где ставил сердечки.
+2. Нажми «Подключить» → «Открыть бота».
+3. В Telegram нажми «Старт». Я отвечу «Избранное подключено».
 
-<b>Как подключить</b>
-1. Открой «Избранное» в браузере, где ты сохранял предметы.
-2. Нажми «Подключить», затем «Открыть @NutellaTracker_bot» именно на сайте.
-3. Нажми «Старт» в открывшемся чате. Я отвечу «Избранное подключено».
-
-Дальше достаточно нажимать ♡ на сайте. Проверяю магазин и сообщения примерно раз в 15 минут.`;
+Проверяю магазин и отвечаю на сообщения примерно раз в 15 минут.`;
 export function status(user) {
-  if (!user.keys.length && !user.link) return '<b>Избранное не подключено</b>\n\n' + help;
-  const title = user.paused ? 'Уведомления на паузе' : user.link ? 'Избранное подключено' : 'Автосинхронизация пока не подключена';
-  const list = user.keys.length ? (user.paused ? 'В списке ' : 'Отслеживаю ') + count(user.keys.length) + '.' : 'Список пуст. Добавь предмет на сайте, нажав ♡.';
-  const source = user.link ? 'Список обновляется автоматически. Когда предмет появится в магазине, напишу сюда.' :
-    'Сейчас отслеживаю список из сообщения. Для автосинхронизации нажми «Подключить» в избранном на сайте.';
-  return '<b>' + title + '</b>\n' + list + (user.paused ? '' : '\n\n' + source) + '\n\n' +
-    (user.paused ? '/resume — возобновить' : '/stop — поставить на паузу');
+  if (!user.keys.length && !user.link) return 'Я пока не вижу твоё избранное. Нажми /help, чтобы подключить его.';
+  const list = user.keys.length ? 'В списке ' + count(user.keys.length) + '.' : 'В избранном пока пусто.';
+  if (user.paused) return '🔕 <b>Уведомления на паузе</b>\n' + list + '\n\nЧтобы снова получать сообщения, нажми /resume.';
+  if (!user.link) return '<b>Слежу за списком из чата</b>\n' + list +
+    '\n\nХочешь менять его прямо на сайте? Открой «Избранное» и нажми «Подключить».';
+  const hint = user.keys.length
+    ? 'Добавляй и убирай предметы на сайте. Список обновится автоматически.'
+    : 'Нажми ♡ на карточке предмета. Когда его можно будет купить, я напишу сюда.';
+  return '✅ <b>Избранное подключено</b>\n' + list + '\n\n' + hint + '\n\n/stop — поставить уведомления на паузу';
 }
 export function replaceList(user,keys) {
   user.keys = [...new Set(keys)];
@@ -84,13 +84,13 @@ export function command(user, text) {
   if (cmd === '/start') return user.link ? status(user) + '\n/help — как подключить другой браузер' : help;
   if (cmd === '/status') return status(user);
   if (cmd === '/stop' || cmd === '/resume') {
-    if (!user.keys.length && !user.link) return 'Пока нет подписки. Нажми /help, чтобы подключить избранное.';
+    if (!user.keys.length && !user.link) return status(user);
     user.paused = cmd === '/stop';
-    return user.paused ? '<b>Уведомления на паузе</b>\nСписок сохранён. Чтобы снова получать сообщения, нажми /resume.' : status(user);
+    return user.paused ? '🔕 <b>Уведомления на паузе</b>\nСписок останется у меня. Нажми /resume, когда захочешь снова получать сообщения.' : status(user);
   }
-  if (!['/sync','/add'].includes(cmd)) return 'Не узнал команду.\n\n/status — проверить подписку\n/help — подключить избранное';
-  if (user.link) return 'Автосинхронизация уже включена. Меняй избранное прямо на сайте.';
-  if (!args.length || args.some(k=>!validKey(k))) return 'Не получилось прочитать список. Подключи избранное на сайте через кнопку «Подключить».';
+  if (!['/sync','/add'].includes(cmd)) return 'Такой команды у меня нет.\n\n/status — проверить избранное\n/help — как подключить сайт';
+  if (user.link) return 'Список уже связан с сайтом. Просто добавь или убери сердечко на карточке.';
+  if (!args.length || args.some(k=>!validKey(k))) return 'Не смог прочитать список. Его можно подключить прямо с сайта. Инструкция — /help.';
   const keys = [...new Set(cmd === '/sync' ? args : user.keys.concat(args))];
   if (keys.length > 500) return 'В список помещается 500 предметов. Предыдущий список сохранён.';
   replaceList(user,keys);
@@ -109,16 +109,25 @@ export function changes(user, offers, now) {
     active[key] = fresh || old.included !== offer.included ? {at:now, included:offer.included} : old;
     if (!fresh) continue;
     const price = '<b>' + offer.price.toLocaleString('ru-RU') + ' В-баксов</b>';
-    const until = Number.isFinite(offer.end) ? '\nВ продаже до ' + formatTime.format(offer.end) + ' МСК' : '';
-    const where = offer.included ? 'Только в комплекте «' + escape(offer.pack) + '»\nЦена комплекта — ' : '';
-    lines.push('<b>' + escape(offer.name) + '</b>\n' + where + price + until);
+    const until = Number.isFinite(offer.end) ? '\nВ продаже до ' + formatTime.format(offer.end).replace(' в ', ', ') + ' МСК' : '';
+    const pack = offer.pack === offer.name ? 'Весь комплект' : 'Комплект «' + escape(offer.pack) + '»';
+    const where = offer.included ? 'Отдельно не продаётся.\n' + pack + ' — ' : '';
+    const name = '<b>' + escape(offer.name) + '</b>';
+    const separate = old?.included && !offer.included;
+    lines.push({name,separate,details:where + price + until});
+  }
+  if (lines.length === 1) {
+    const {name,separate,details} = lines[0];
+    const title = separate ? ' теперь можно купить отдельно' : ' уже в магазине';
+    return {active,messages:['🔔 ' + name + title + '\n\n' + details]};
   }
   const messages = [];
   let body = '';
-  for (const line of lines) {
+  for (const {name,separate,details} of lines) {
+    const line = name + (separate ? ' теперь можно купить отдельно' : '') + '\n' + details;
     if (body && body.length + line.length > 3600) { messages.push(body); body = ''; }
     body += '\n\n' + line;
   }
   if (body) messages.push(body);
-  return {active, messages:messages.map(m => '♥  Избранное уже в магазине' + m)};
+  return {active, messages:messages.map(m => '🔔 В магазине ' + count(lines.length) + ' из избранного' + m)};
 }
