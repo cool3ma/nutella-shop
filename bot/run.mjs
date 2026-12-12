@@ -32,14 +32,13 @@ async function run() {
   if (!current.url || process.env.GITHUB_EVENT_NAME === 'push') {
     await telegram(token,'setMyCommands',{commands:menu});
   }
-  const check = await telegram(token,'getWebhookInfo',{});
-  if (check.url !== webhook) throw Error('Telegram did not confirm the webhook');
-  console.log('Telegram webhook active.');
   // The Worker has its own schedule. GitHub also supplies a pre-parsed feed.
   const [ru,en] = await Promise.all([feed('ru'),feed('en').catch(()=>null)]);
   const offers = offersFor(ru,en,Date.now());
-  const pending = (await telegram(token,'getWebhookInfo',{})).pending_update_count;
-  await post('/rotation',{offers:[...offers],pending});
+  const check = await telegram(token,'getWebhookInfo',{});
+  if (check.url !== webhook) throw Error('Telegram did not confirm the webhook');
+  console.log('Telegram webhook active.');
+  await post('/rotation',{offers:[...offers],pending:check.pending_update_count});
   console.log('Checked the current rotation.');
 }
 
