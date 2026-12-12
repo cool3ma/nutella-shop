@@ -1,5 +1,6 @@
 import {storage} from './storage.mjs';
-import {command, offersFor, changes} from './alerts.mjs';
+import {command, offersFor, changes, status, home, savedUrl, invalidLink, menu} from './alerts.mjs';
+import {sync,receive} from './link.mjs';
 import {setTimeout as wait} from 'node:timers/promises';
 
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -25,27 +26,64 @@ async function run() {
   const bot = await telegram('getMe',{});
   if (bot.username?.toLowerCase() !== 'nutellatracker_bot') throw Error('Telegram bot name mismatch');
   const {state,save} = await storage(token);
+  if (state.menuVersion !== 1) {
+    await telegram('setMyCommands',{commands:menu});
+    state.menuVersion = 1;
+  }
   const updates = await telegram('getUpdates',{allowed_updates:['message'],limit:40,timeout:0});
   const replies = new Map();
+  const statusRequested = new Set();
   for (const update of updates) {
     const m = update.message;
     if (m?.chat?.type !== 'private' || !m.text || m.from?.id !== m.chat.id || m.from.is_bot) continue;
-    const id = m.chat.id;
-    if (!state.users[id] && !/^\/(start|sync|help|status|stop)\b/i.test(m.text)) continue;
+    const id = String(m.chat.id);
+    if (!state.users[id] && !/^\/(start|sync|help|status|stop|resume)\b/i.test(m.text)) continue;
     const user = state.users[id] ?? {keys:[], active:{}};
     if (m.message_id <= (user.lastMessage ?? 0)) continue;
-    replies.set(id,command(user,m.text));
-    // Starting the bot or asking for help does not create a subscription.
-    if (!user.keys.length) continue;
     if (!state.users[id] && Object.keys(state.users).length >= 100) {
       replies.set(id,'Сейчас все места для подписок заняты. Список не сохранён.');
       continue;
     }
+    const pair = m.text.trim().match(/^\/start s1_([\w-]{43})$/);
+    if (/^\/(status|resume)$/i.test(m.text.trim())) statusRequested.add(id);
+    else statusRequested.delete(id);
+    if (pair) {
+      const previous = user.link;
+      const updated = {...user,paused:false};
+      try {
+        await sync(updated,id,token,pair[1]);
+        Object.assign(user,updated);
+        replies.set(id,status(user));
+        if (previous && previous !== user.link) {
+          await receive(previous,id,'detached',token).catch(()=>{});
+        }
+      } catch {
+        replies.set(id,invalidLink);
+      }
+    } else {
+      replies.set(id,command(user,m.text));
+    }
+    if (!user.keys.length && !user.link) continue;
     state.users[id] = user;
     user.lastMessage = m.message_id;
   }
-  async function send(id,text) {
-    return telegram('sendMessage',{chat_id:Number(id),text,link_preview_options:{is_disabled:true}});
+  async function send(id,text,shop=false) {
+    const button = shop ? {text:'Открыть магазин',url:home} : {text:'Открыть избранное',url:savedUrl};
+    return telegram('sendMessage',{chat_id:Number(id),text,parse_mode:'HTML',
+      reply_markup:{inline_keyboard:[[button]]},link_preview_options:{is_disabled:true}});
+  }
+  // Keep the last confirmed list on service errors. Empty lists can become active again.
+  const linked = Object.entries(state.users).filter(([,user])=>user.link);
+  for (let i=0; i<linked.length; i+=10) {
+    await Promise.all(linked.slice(i,i+10).map(async ([id,user])=>{
+      try {
+        await sync(user,id,token);
+        if (statusRequested.has(id)) replies.set(id,status(user));
+      } catch {
+        if (statusRequested.has(id)) replies.set(id,'<b>Нет связи с сайтом</b>\nПоказываю последний сохранённый список. Попробую снова при следующей проверке.\n\n' + status(user));
+        console.warn('List sync unavailable. Keeping the last confirmed list.');
+      }
+    }));
   }
   // Only confirm subscriptions that were successfully stored.
   await save();
@@ -64,8 +102,8 @@ async function run() {
   for (const [id,user] of watchers) {
     const {messages,active} = changes(user,offers,now);
     for (const text of messages) {
-      if (replies.has(Number(id)) || messages.length > 1) await wait(1100);
-      if (!await send(id,text)) { user.paused = true; break; }
+      if (replies.has(id) || messages.length > 1) await wait(1100);
+      if (!await send(id,text,true)) { user.paused = true; break; }
     }
     user.active = active;
     if (messages.length) await save();

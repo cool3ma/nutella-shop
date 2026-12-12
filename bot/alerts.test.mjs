@@ -16,8 +16,8 @@ test('Individual prices take precedence and returning items trigger only once',(
   assert.equal(user.keys.length,2);
   const offers = current(pack,single);
   const first = changes(user,offers,now);
-  assert.match(first.messages[0],/Один\n1\s200/);
-  assert.match(first.messages[0],/В составе «Комплект» за 3\s000/);
+  assert.match(first.messages[0],/<b>Один<\/b>\n<b>1\s200/);
+  assert.match(first.messages[0],/Только в комплекте «Комплект»\nЦена комплекта — <b>3\s000/);
   user.active = first.active;
   assert.deepEqual(changes(user,offers,now+1).messages,[]);
   user.active = changes(user,current(pack),now+2).active;
@@ -39,7 +39,18 @@ test('Lists stay separate, invalid input preserves the list and stop pauses aler
   assert.deepEqual(b.keys,['offer:ab','item:other']);
   command(b,'/stop');
   assert.equal(b.paused,true);
+  command(b,'/resume');
+  assert.equal(b.paused,false);
   assert.equal(a.paused,false);
+});
+test('Telegram markup escapes item names and status distinguishes linked subscriptions',()=>{
+  const user = {keys:['item:hero'],active:{},link:'connected'};
+  const renamed = {...single,brItems:[{...hero,name:'<One> & Two'}]};
+  assert.match(changes(user,current(renamed),now).messages[0],/&lt;One&gt; &amp; Two/);
+  assert.match(command(user,'/status'),/1 предмет\./);
+  assert.match(command(user,'/start'),/автоматически/);
+  command(user,'/sync item:unrelated');
+  assert.deepEqual(user.keys,['item:hero']);
 });
 test('State roundtrips and rejects modified ciphertext',()=>{
   const state = {users:{123:{keys:['item:hero']}}};

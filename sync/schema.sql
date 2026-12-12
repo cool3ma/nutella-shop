@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS lists (
+  id TEXT PRIMARY KEY,
+  writer TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  created INTEGER NOT NULL,
+  reader TEXT,
+  status TEXT NOT NULL DEFAULT 'pending'
+) WITHOUT ROWID;

@@ -1386,16 +1386,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #arrival-close { width:42px; height:44px; display:grid; place-items:center; align-self:flex-start; color:#d5bba8; }
 #arrival-close svg { width:18px; height:18px; }
 #arrival-close:hover { color:white; }
-.page-head:has(#telegram-toggle:not([hidden])) { align-items:center; }
-#telegram-toggle { margin-top:12px; }
-#telegram-panel { margin-top:12px; padding:16px; border:1px solid var(--control-edge); background:var(--control-surface); border-radius:12px; }
-#telegram-panel p { margin:0 0 12px; font-size:14px; line-height:1.55; max-width:76ch; }
-#telegram-panel small { display:block; font-size:12px; line-height:1.55; margin-top:10px; color:var(--muted); }
-#telegram-panel a { text-decoration:none; }
-#telegram-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-#telegram-actions .secondary { min-height:42px; }
-#telegram-open { background:#f9e6c6; color:#321b11; }
-#telegram-manual { margin:10px 0 0; width:100%; min-height:86px; background:#221918; border:1px solid var(--control-edge); border-radius:6px; color:var(--text); padding:10px; font:13px monospace; }
+#tg {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px 15px; align-items:center;
+  padding:15px 18px; margin:15px 0 0; border-radius:12px; border:1px solid #554943;
+  background:linear-gradient(100deg,#253036 0,#262323 42%,#262120);
+}
+#tg .tg-symbol { width:43px; height:43px; }
+#tg-heading { font:inherit; font-size:17px; font-weight:690; letter-spacing:-.025em; color:#fff6e9; margin:0; }
+#tg p { margin:4px 0 0; font-size:13px; line-height:1.45; color:#d5c7bc; }
+#tg-action, #tg-chat { border:0; background:#69c8f7; color:#102333; padding:0 18px; min-height:42px;
+  font-size:14px; font-weight:670; border-radius:9px; display:inline-flex; align-items:center; justify-content:center;
+  text-decoration:none; transition:background .16s; }
+#tg-action:hover, #tg-chat:hover { background:#90d9ff; }
+#tg[data-status="active"] #tg-action,#tg[data-status="pending"] #tg-action {
+  background:#243845; color:#99ddff; border:1px solid #466372;
+}
+#tg[data-status="active"] #tg-action:hover,#tg[data-status="pending"] #tg-action:hover {background:#324959;}
+#tg-details {grid-column:2/-1; border-top:1px solid #ffffff20; padding-top:10px;}
+#tg-details p { max-width:76ch; }
+.tg-row { display:flex; flex-wrap:wrap; gap:7px 16px; margin-top:12px; }
+#tg-relink { color:#e4d3c4; border:0; background:transparent; min-height:40px; font-size:13px; }
+#tg-relink:hover {text-decoration:underline;}
+@media(max-width:680px) {
+  #tg { grid-template-columns:auto 1fr; gap:12px; padding:14px; background:linear-gradient(125deg,#253036,#262323 75%); }
+  #tg-action, #tg-details { grid-column:1/-1; }
+  #tg-heading {font-size:16px;}
+  #tg p {font-size:12px;}
+  #tg-chat {width:100%;padding-inline:6px;font-size:13px;}
+  #tg-relink {width:100%;}
+  #tg .tg-symbol {width:37px;height:37px;}
+}
 #arrival:not([hidden]) ~ .toast { bottom:126px; }
 @media(prefers-reduced-motion:no-preference) { #arrival:not([hidden]) { animation:toast-in .22s ease-out; } }
 @media(max-width:400px) {
@@ -1480,19 +1500,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </section>
     <div class="page-head" id="page-head" hidden>
       <h1 class="page-title" id="page-title"></h1>
-      <button id="telegram-toggle" class="secondary" aria-expanded="false" aria-controls="telegram-panel" hidden>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 10 22 3l-4 18-8-7-8-4ZM10 14 22 3"/></svg>В Telegram
-      </button>
     </div>
-    <section id="telegram-panel" aria-label="Уведомления в Telegram" hidden>
-      <p id="telegram-help"></p>
-      <div id="telegram-actions">
-        <a class="secondary" id="telegram-open" target="_blank" rel="noopener noreferrer">Открыть бота ↗</a>
-        <button class="secondary" id="telegram-copy">Скопировать список</button>
-        <button class="secondary" id="telegram-next" hidden>Дальше →</button>
+    <section id="tg" aria-labelledby="tg-heading" hidden>
+      <svg class="tg-symbol" width="43" height="43" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="20" fill="#269fdb"/>
+        <path fill="#fff" d="M9 19.3c5.8-2.5 11.6-5 17.4-7.3 2.4-1 3.2-.5 2.9 1.7L26.8 28c-.2 1.4-1.1 1.9-2.3 1.1l-6.1-4.4c-1.1-.8-.8-1.5 0-2.3l7-6.4c.5-.5.2-.9-.4-.5l-9.5 6.1c-.6.4-1.4.5-2.3.2l-4.1-1.3c-1.1-.3-1.1-.8-.1-1.2Z"/>
+      </svg>
+      <div class="tg-copy">
+        <h2 id="tg-heading">Уведомления в Telegram</h2>
+        <p id="tg-info" aria-live="polite"></p>
       </div>
-      <textarea id="telegram-manual" aria-label="Команда для бота" readonly hidden></textarea>
-      <small>После изменения избранного отправь список заново. Проверка примерно раз в 15 минут. Чтобы отключить уведомления, отправь боту /stop.</small>
+      <button id="tg-action" type="button" aria-controls="tg-details" aria-expanded="false">Подключить</button>
+      <div id="tg-details" hidden>
+        <p id="tg-hint"></p>
+        <div class="tg-row">
+          <a id="tg-chat" target="_blank" rel="noopener noreferrer">Открыть @NutellaTracker_bot ↗</a>
+          <button type="button" id="tg-relink">Новая привязка</button>
+        </div>
+      </div>
     </section>
     <div class="notice" id="notice" role="status" hidden></div>
     <section class="controls interactive-only" aria-label="Поиск и фильтры">
@@ -3776,59 +3801,137 @@ window.addEventListener('storage', event => {
   }
 });
 
-const botName = 'NutellaTracker_bot';
-let telegramPart = 0;
-let telegramList = '';
-function closeTelegramPanel() {
-  $('#telegram-panel').hidden = true;
-  $('#telegram-toggle').setAttribute('aria-expanded', 'false');
-  telegramPart = 0;
+const tgEndpoint = 'https://nutella-favorites.link-1797075483901.workers.dev/v1';
+const botUrl = 'https://t.me/NutellaTracker_bot';
+let tgLink = read('tgLink', null);
+let tgBusy = false;
+let tgRetry = false;
+let tgError = '';
+let tgTimer;
+const tg64 = bytes => {
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text).replaceAll('/','_').replaceAll('+','-').replaceAll('=','');
+};
+const tgBytes = text => Uint8Array.from(atob(text.replaceAll('_','/').replaceAll('-','+')),c=>c.charCodeAt(0));
+function telegramPanel() {
+  const panel = $('#tg');
+  panel.hidden = state.tab !== 'saved';
+  if (panel.hidden) return;
+  const status = tgLink?.status ?? 'off';
+  panel.dataset.status = status;
+  const pending = status === 'pending';
+  const hints = {
+    off:'Узнай, когда предмет из избранного появится в магазине и сколько он стоит.',
+    pending:'Подтверди подключение в чате с ботом. Ответ может занять около 15 минут.',
+    active:'Подключено. Бот следит за избранным из этого браузера.',
+    paused:'Уведомления на паузе. Отправь боту /resume, чтобы снова их получать.',
+    detached:'Сейчас подключён другой браузер. Можно привязать этот.',
+    expired:'Ссылка устарела. Нажми «Подключить», чтобы получить новую.'
+  };
+  $('#tg-info').textContent = tgError || (tgBusy && !tgLink?.revision ? 'Создаём защищённую ссылку…' : hints[status]);
+  const details = $('#tg-details');
+  const action = $('#tg-action');
+  action.disabled = tgBusy && !tgLink?.revision;
+  action.textContent = tgError ? 'Повторить' : ['off','expired','detached'].includes(status) ? 'Подключить'
+    : !details.hidden ? 'Свернуть' : pending ? 'Открыть бота' : 'Настроить';
+  action.setAttribute('aria-expanded',String(!details.hidden));
+  const chat = $('#tg-chat');
+  chat.hidden = !tgLink?.revision || ['expired','detached'].includes(status);
+  chat.href = botUrl + (pending && tgLink?.revision ? '?start=s1_' + tgLink.code : '');
+  $('#tg-hint').textContent = pending
+    ? (state.saved.size ? 'Открой чат и нажми «Старт». Бот будет следить за списком из этого браузера.' : 'Здесь пока пусто. Если подключить этот браузер, бот перестанет отслеживать прежний список. Сначала добавь предметы или открой сайт в браузере, где они сохранены.') + ' Ссылка личная, действует сутки. Не пересылай её.'
+    : 'Сердечко на сайте меняет список автоматически. Бот сверяет его с магазином примерно раз в 15 минут. В чате есть команды /status, /stop и /resume.';
+  $('#tg-relink').hidden = !tgLink?.revision || !['active','paused'].includes(status);
 }
-function prepareTelegram() {
-  const keys = [...state.saved.values()].filter(showSavedItem).map(item => item.key);
-  const list = keys.join(' ');
-  if (telegramList !== list) telegramPart = 0;
-  telegramList = list;
-  const commands = ['/sync'];
-  for (const key of keys) {
-    if (commands.at(-1).length + key.length > 1350) commands.push('/add');
-    commands[commands.length - 1] += ' ' + key;
-  }
-  const command = commands[telegramPart];
-  const manual = $('#telegram-manual');
-  if (manual.value !== command) manual.hidden = true;
-  manual.value = command;
-  const tooMany = keys.length > 500;
-  $('#telegram-actions').hidden = tooMany;
-  $('#telegram-next').hidden = telegramPart >= commands.length - 1;
-  const label = commands.length > 1 ? 'Часть ' + (telegramPart + 1) + ' из ' + commands.length + '. ' : '';
-  $('#telegram-help').textContent = tooMany ? 'Бот принимает до 500 предметов.' :
-    label + 'Отправь готовое сообщение в @' + botName +
-    '. При первом запуске нажми «Старт». Если поле ввода пустое, скопируй список здесь и вставь его в чат. ' +
-    (commands.length > 1 ? 'Отправь все части по порядку. ' : '') +
-    'Бот получит коды всех предметов из избранного (' + keys.length + ').';
-  $('#telegram-open').href = 'https://t.me/' + botName + '?text=' + encodeURIComponent(command);
-}
-$('#telegram-toggle').addEventListener('click', () => {
-  if (!$('#telegram-panel').hidden) return closeTelegramPanel();
-  prepareTelegram();
-  $('#telegram-panel').hidden = false;
-  $('#telegram-toggle').setAttribute('aria-expanded','true');
-});
-$('#telegram-next').addEventListener('click', () => {
-  telegramPart++;
-  prepareTelegram();
-});
-$('#telegram-copy').addEventListener('click', async () => {
-  const manual = $('#telegram-manual');
+async function tgSend() {
+  clearTimeout(tgTimer);
+  tgTimer = null;
+  if (!tgLink || ['expired','detached'].includes(tgLink.status)) return;
+  if (tgBusy) { tgRetry = true; return; }
+  tgBusy = true;
+  tgError = '';
+  telegramPanel();
+  const link = tgLink;
+  const encode = text => new TextEncoder().encode(text);
   try {
-    await navigator.clipboard.writeText(manual.value);
-    toast('Список скопирован. Отправь его боту в Telegram.');
+    const keys = [...state.saved.keys()].sort();
+    if (keys.length > 500) {
+      tgError = 'В избранном больше 500 предметов. Бот пока отслеживает прежний список.';
+      return;
+    }
+    const plain = encode(JSON.stringify(keys));
+    const hash = tg64(new Uint8Array(await crypto.subtle.digest('SHA-256',plain)));
+    const raw = tgBytes(link.code);
+    const id = tg64(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)));
+    const body = {id,writer:link.writer,action:'status'};
+    if (link.hash !== hash) {
+      body.action = 'write';
+      body.revision = Math.max(Date.now(),(link.revision || 0)+1);
+      const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode(String(body.revision))},key,plain);
+      body.payload = tg64([...iv,...new Uint8Array(data)]);
+    }
+    const json = JSON.stringify(body);
+    const response = await fetch(tgEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      credentials:'omit',referrerPolicy:'no-referrer',body:json,keepalive:json.length < 60000,
+      signal:AbortSignal.timeout(12000)});
+    if (!response.ok) throw Error();
+    const update = await response.json();
+    if (tgLink !== link || read('tgLink',null)?.code !== link.code) return;
+    if (!['active','paused','pending','detached','expired'].includes(update.status)) throw Error();
+    if (update.status === 'active' && link.status === 'pending') $('#tg-details').hidden = true;
+    link.status = update.status;
+    if (update.revision === body.revision && body.action === 'write') link.hash = hash;
+    else if (update.revision > (link.revision || 0)) { link.hash = ''; tgRetry = true; }
+    link.revision = update.revision;
+    write('tgLink',link);
   } catch {
-    manual.hidden = false;
-    manual.select();
+    tgError = 'Нет связи с синхронизацией. Избранное осталось в браузере. Попробуем ещё раз автоматически.';
+  } finally {
+    tgBusy = false;
+    telegramPanel();
+    if (tgRetry) { tgRetry = false; queueTelegram(); }
   }
+}
+function queueTelegram() {
+  if (!tgLink) return;
+  clearTimeout(tgTimer);
+  tgTimer = setTimeout(tgSend,350);
+}
+function connectTelegram() {
+  if (tgBusy) return;
+  if (!crypto.subtle) {
+    tgError = 'Открой Nutella Shop по защищённой ссылке в обычном браузере.';
+    return telegramPanel();
+  }
+  const link = {code:tg64(crypto.getRandomValues(new Uint8Array(32))),
+    writer:tg64(crypto.getRandomValues(new Uint8Array(32))),status:'pending'};
+  if (!write('tgLink',link)) {
+    tgError = 'Для подключения разреши сохранение данных сайта в браузере.';
+    return telegramPanel();
+  }
+  tgLink = link;
+  $('#tg-details').hidden = false;
+  tgSend();
+}
+$('#tg-action').addEventListener('click',()=>{
+  if (!tgLink || ['expired','detached'].includes(tgLink.status)) return connectTelegram();
+  if (tgError) return tgSend();
+  $('#tg-details').hidden = !$('#tg-details').hidden;
+  telegramPanel();
 });
+$('#tg-relink').addEventListener('click',connectTelegram);
+window.addEventListener('storage',event=>{
+  if (event.key === 'rotatsiya.v1.tgLink') { tgLink = read('tgLink',null); telegramPanel(); }
+});
+window.addEventListener('online',queueTelegram);
+window.addEventListener('pagehide',()=>{ if (tgTimer && !tgBusy) { clearTimeout(tgTimer); tgSend(); } });
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) queueTelegram(); });
+setInterval(()=>{
+  if (!document.hidden && (tgError || (state.tab === 'saved' && tgLink?.status === 'pending'))) queueTelegram();
+},30000);
 
 function loadShop() {
   if (state.shopInFlight) return state.shopInFlight;
@@ -3904,7 +4007,7 @@ function switchTab(tab) {
     loadCatalog();
     loadSchedule();
   }
-  if (state.tab === 'saved') syncSavedSales();
+  if (state.tab === 'saved') { syncSavedSales(); queueTelegram(); }
   if (state.tab !== 'shop') refreshPriceArchive();
 }
 
@@ -4316,9 +4419,7 @@ function render() {
   const activeSaved = [...state.saved.values()].filter(showSavedItem).length;
   $('#saved-count').hidden = !activeSaved;
   $('#saved-count').textContent = activeSaved;
-  $('#telegram-toggle').hidden = state.tab !== 'saved' || !activeSaved;
-  if ($('#telegram-toggle').hidden) closeTelegramPanel();
-  else if (!$('#telegram-panel').hidden) prepareTelegram();
+  telegramPanel();
   document.querySelectorAll('.tabs [data-tab]').forEach(button => {
     if (button.dataset.tab === state.tab) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -7273,6 +7374,7 @@ function toggleSaved(item, fromDetail = false) {
   if (already) state.saved.delete(item.key);
   else state.saved.set(item.key, item);
   const persisted = write('saved', [...state.saved]);
+  queueTelegram();
   syncSavedSales(already ? null : item.key);
   toast(!persisted ? 'Браузер разрешил сохранить изменения только до закрытия страницы.'
     : already ? 'Убрано из избранного' : 'Добавлено в избранное');
@@ -7435,6 +7537,9 @@ for (const [day, prices] of Object.entries(rotationCache)) {
 indexShop();
 render();
 initCardMotion();
+if (location.hash === '#saved') switchTab('saved');
+window.addEventListener('hashchange',()=>{ if (location.hash === '#saved') switchTab('saved'); });
+queueTelegram();
 document.documentElement.classList.add('app-ready');
 loadShop();
 </script>
