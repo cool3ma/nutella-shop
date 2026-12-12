@@ -1,0 +1,112 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {randomBytes,createHash,createCipheriv} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {seal,unseal} from '../bot/storage.mjs';
+import {proof} from '../bot/api.mjs';
+import {handleBot} from './telegram.mjs';
+import worker from './worker.mjs';
+
+const token='local-test';
+const envForTest = ()=>{
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+  const wrap = (sql,args=[])=>({
+    bind:(...values)=>wrap(sql,values),
+    first:()=>db.prepare(sql).get(...args),
+    all:()=>({results:db.prepare(sql).all(...args)}),
+    run:()=>({meta:db.prepare(sql).run(...args)})
+  });
+  return {DB:{prepare:sql=>wrap(sql)},TELEGRAM_BOT_TOKEN:token};
+};
+const request=(path,data,headers)=>new Request('https://worker.test'+path,{
+  method:'POST',headers,body:JSON.stringify(data)
+});
+const signed=(path,data)=>{
+  const body={time:Date.now(),...data};
+  return request(path,body,{'X-Shop-Signature':proof(token,path+JSON.stringify(body))});
+};
+const update=(text,message_id,secret=proof(token,'webhook'))=>request('/telegram',{
+  message:{message_id,chat:{type:'private',id:111},from:{id:111},text}
+},{'X-Telegram-Bot-Api-Secret-Token':secret});
+
+test('Migrated favorites receive ordered commands immediately and preserve pause on retry',async()=>{
+  const env=envForTest();
+  const replies=[];
+  const run=req=>handleBot(req,env,undefined,async (_,method,options)=>{
+    assert.equal(method,'sendMessage');
+    assert.equal(options.chat_id,111);
+    replies.push(options.text);
+    return true;
+  });
+  const state=seal({users:{111:{keys:['item:a'],active:{},paused:true,lastMessage:1}}},token);
+  const init=()=>run(signed('/initialize',{state}));
+  assert.equal((await init()).status,200);
+  assert.equal((await run(update('/resume',2,'bad'))).status,403);
+  await run(update('/start',2));
+  await run(update('/resume',3));
+  await init();
+  await run(update('/status',4));
+  await run(update('/stop',5));
+  await run(update('/stop',5));
+  assert.equal(replies.length,4);
+  assert.match(replies[0],/на паузе/);
+  assert.match(replies[1],/1 предмет/);
+  assert.match(replies[2],/1 предмет/);
+  assert.match(replies[3],/на паузе/);
+  const record=()=>unseal(env.DB.prepare('SELECT payload FROM bot_users').first().payload,token);
+  assert.equal(record().user.paused,true);
+  assert.deepEqual(record().user.keys,['item:a']);
+  const shop=()=>run(signed('/rotation',{offers:[['item:a',{name:'Один',price:800,included:false}]]}));
+  await shop();
+  assert.equal(replies.length,4);
+  await run(update('/resume',6));
+  env.DB.prepare("UPDATE bot_checks SET checked=1 WHERE name='lease'").run();
+  await shop();
+  assert.match(replies.at(-1),/800 В-баксов/);
+  assert.equal(replies.length,6);
+  await shop();
+  assert.equal(replies.length,6);
+});
+
+test('A failed delivery can be retried without repeating the command',async()=>{
+  const env=envForTest();
+  const state=seal({users:{111:{keys:['item:a'],active:{}}}},token);
+  await handleBot(signed('/initialize',{state}),env);
+  await assert.rejects(handleBot(update('/stop',1),env,undefined,async()=>{throw Error('offline')}));
+  let result;
+  await handleBot(update('/stop',1),env,undefined,async(_,method,args)=>{result=args.text;return true});
+  assert.match(result,/на паузе/);
+});
+
+test('Pair and pause commands update the site before the bot replies',async()=>{
+  const env=envForTest();
+  const key=randomBytes(32);
+  const code=key.toString('base64url');
+  const id=createHash('sha256').update(key).digest('base64url');
+  const iv=randomBytes(12);
+  const cipher=createCipheriv('aes-256-gcm',key,iv);
+  cipher.setAAD(Buffer.from('1'));
+  const payload=Buffer.concat([iv,cipher.update('["item:hero"]'),cipher.final(),cipher.getAuthTag()]).toString('base64url');
+  const local=(url,init)=>{
+    const req=new Request(url,init);
+    req.headers.set('content-length',String(init.body.length));
+    return worker.fetch(req,env);
+  };
+  const body=JSON.stringify({id,action:'write',writer:randomBytes(32).toString('base64url'),revision:1,payload});
+  await local('https://worker.test/v1',{method:'POST',headers:{'content-type':'application/json'},body});
+  const replies=[];
+  const run=req=>handleBot(req,env,local,async(_,method,args)=>{
+    replies.push([env.DB.prepare('SELECT status FROM lists').first().status,args.text]);
+    return true;
+  });
+  await run(update('/start s1_'+code,1));
+  await run(update('/start',2));
+  await run(update('/stop',3));
+  await run(update('/status',4));
+  await run(update('/resume',5));
+  assert.deepEqual(replies.map(([s])=>s),['active','active','paused','paused','active']);
+  assert.match(replies[0][1],/1 предмет/);
+  assert.match(replies[3][1],/паузе/);
+});

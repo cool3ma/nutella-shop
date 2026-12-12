@@ -6,7 +6,7 @@ const key = token => hkdfSync('sha256', token, 'nutella-shop', 'telegram-state:v
 export function seal(state, token) {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key(token), iv);
-  const data = Buffer.concat([cipher.update(JSON.stringify(state)), cipher.final()]);
+  const data = Buffer.concat([cipher.update(Buffer.from(JSON.stringify(state))), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
 }
 export function unseal(text, token) {

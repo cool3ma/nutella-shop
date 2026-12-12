@@ -3823,7 +3823,7 @@ function telegramPanel() {
   const pending = status === 'pending';
   const hints = {
     off:'Как только бот заметит в магазине предмет из избранного, он пришлёт цену и срок продажи.',
-    pending:'Открой бота и нажми «Старт». Уже нажал? Ответ обычно приходит в течение 15 минут.',
+    pending:'Открой бота по кнопке ниже и нажми «Старт». Когда бот подтвердит подключение, статус здесь обновится.',
     active:'Избранное подключено. Меняй список здесь, бот обновит его сам.',
     paused:'🔕 Уведомления на паузе. Отправь боту /resume, чтобы включить их снова.',
     detached:'Бот следит за избранным из другого браузера. Хочешь переключить его на этот список?',
@@ -3931,7 +3931,7 @@ window.addEventListener('pagehide',()=>{ if (tgTimer && !tgBusy) { clearTimeout(
 document.addEventListener('visibilitychange',()=>{ if (!document.hidden) queueTelegram(); });
 setInterval(()=>{
   if (!document.hidden && (tgError || (state.tab === 'saved' && tgLink?.status === 'pending'))) queueTelegram();
-},30000);
+},10000);
 
 function loadShop() {
   if (state.shopInFlight) return state.shopInFlight;

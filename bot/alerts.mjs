@@ -62,7 +62,7 @@ const help = `Отметь сердечком скин, кирку или эмо
 2. Нажми «Подключить» → «Открыть бота».
 3. В Telegram нажми «Старт». Я отвечу «Избранное подключено».
 
-Проверяю магазин и отвечаю на сообщения примерно раз в 15 минут.`;
+Проверяю магазин примерно раз в 15 минут. Посмотреть, сколько предметов в списке, можно командой /status.`;
 export function status(user) {
   if (!user.keys.length && !user.link) return 'Я пока не вижу твоё избранное. Нажми /help, чтобы подключить его.';
   const list = user.keys.length ? 'В списке ' + count(user.keys.length) + '.' : 'В избранном пока пусто.';
@@ -81,7 +81,7 @@ export function replaceList(user,keys) {
 export function command(user, text) {
   const [cmd,...args] = text.trim().toLowerCase().split(/\s+/);
   if (cmd === '/help') return help;
-  if (cmd === '/start') return user.link ? status(user) + '\n/help — как подключить другой браузер' : help;
+  if (cmd === '/start') return user.link || user.keys.length ? status(user) + '\n/help — как подключить браузер' : help;
   if (cmd === '/status') return status(user);
   if (cmd === '/stop' || cmd === '/resume') {
     if (!user.keys.length && !user.link) return status(user);
