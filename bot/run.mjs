@@ -38,7 +38,8 @@ async function run() {
   // The Worker has its own schedule. GitHub also supplies a pre-parsed feed.
   const [ru,en] = await Promise.all([feed('ru'),feed('en').catch(()=>null)]);
   const offers = offersFor(ru,en,Date.now());
-  await post('/rotation',{offers:[...offers]});
+  const pending = (await telegram(token,'getWebhookInfo',{})).pending_update_count;
+  await post('/rotation',{offers:[...offers],pending});
   console.log('Checked the current rotation.');
 }
 

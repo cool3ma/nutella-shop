@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,createHash,createCipheriv} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {seal,unseal} from '../bot/storage.mjs';
-import {proof} from '../bot/api.mjs';
+import {proof,telegram} from '../bot/api.mjs';
 import {handleBot} from './telegram.mjs';
 import worker from './worker.mjs';
 
@@ -30,6 +30,14 @@ const signed=(path,data)=>{
 const update=(text,message_id,secret=proof(token,'webhook'))=>request('/telegram',{
   message:{message_id,chat:{type:'private',id:111},from:{id:111},text}
 },{'X-Telegram-Bot-Api-Secret-Token':secret});
+
+test('Telegram calls use a Worker-compatible redirect mode and reject redirects',async t=>{
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(init.redirect,'manual');
+    return new Response(null,{status:302,headers:{location:'https://example.test/'}});
+  });
+  await assert.rejects(telegram(token,'getMe',{}),/redirected/);
+});
 
 test('Migrated favorites receive ordered commands immediately and preserve pause on retry',async()=>{
   const env=envForTest();
@@ -70,6 +78,23 @@ test('Migrated favorites receive ordered commands immediately and preserve pause
   assert.equal(replies.length,6);
 });
 
+test('A network failure replies through the original webhook and lets the next command through',async()=>{
+  const env=envForTest();
+  const state=seal({users:{111:{keys:['item:a'],active:{},paused:true}}},token);
+  await handleBot(signed('/initialize',{state}),env);
+  const run=req=>handleBot(req,env,undefined,async()=>{
+    throw Object.assign(Error('offline'),{stage:'network_TypeError'});
+  });
+  const first=await (await run(update('/help',1))).json();
+  assert.equal(first.method,'sendMessage');
+  assert.equal(first.chat_id,111);
+  assert.match(first.text,/Как связать/);
+  assert.equal(await (await run(update('/help',1))).text(),'OK');
+  const next=await (await run(update('/resume',2))).json();
+  assert.match(next.text,/В списке 1 предмет/);
+  assert.equal(unseal(env.DB.prepare('SELECT payload FROM bot_users').first().payload,token).user.paused,false);
+});
+
 test('A failed delivery can be retried without repeating the command',async()=>{
   const env=envForTest();
   const state=seal({users:{111:{keys:['item:a'],active:{}}}},token);
@@ -90,6 +115,7 @@ test('Pair and pause commands update the site before the bot replies',async()=>{
   cipher.setAAD(Buffer.from('1'));
   const payload=Buffer.concat([iv,cipher.update('["item:hero"]'),cipher.final(),cipher.getAuthTag()]).toString('base64url');
   const local=(url,init)=>{
+    if (init.headers['Content-Type']) assert.equal(init.redirect,'manual');
     const req=new Request(url,init);
     req.headers.set('content-length',String(init.body.length));
     return worker.fetch(req,env);

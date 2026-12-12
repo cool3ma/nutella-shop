@@ -8,7 +8,7 @@ export async function receive(code, chatId, status, token, request=fetch) {
   const id = createHash('sha256').update(key).digest('base64url');
   const reader = createHmac('sha256',token).update('watch:' + chatId + ':' + id).digest('base64url');
   const res = await request(endpoint,{
-    method:'POST', headers:{'Content-Type':'application/json'}, redirect:'error',
+    method:'POST', headers:{'Content-Type':'application/json'}, redirect:'manual',
     body:JSON.stringify({id,reader,status,action:'read'}),signal:AbortSignal.timeout(8000)
   });
   if (!res.ok) throw Error('Sync unavailable');

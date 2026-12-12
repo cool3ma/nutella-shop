@@ -142,7 +142,25 @@ export async function handleBot(req,env,local,send=telegram) {
   const header = req.headers.get('X-Telegram-Bot-Api-Secret-Token');
   if (route === '/telegram') {
     if (!secretMatches(header,proof(token,'webhook'))) return new Response(null,{status:403});
-    return handleCommand(await req.json(),env.DB,token,local,send);
+    let responseBody;
+    const reply = async (token,method,args) => {
+      try {
+        return await send(token,method,args);
+      } catch (error) {
+        if (!error.stage?.startsWith('network_') || method !== 'sendMessage') throw error;
+        // Telegram also accepts a Bot API call in the webhook response.
+        await stamp(env.DB,'inline_'+error.stage);
+        responseBody = {method,...args};
+        return true;
+      }
+    };
+    try {
+      const result = await handleCommand(await req.json(),env.DB,token,local,reply);
+      return responseBody && result.ok ? Response.json(responseBody) : result;
+    } catch (error) {
+      await stamp(env.DB,'delivery_'+(error.stage || error.name));
+      throw error;
+    }
   }
   if (route !== '/initialize' && route !== '/rotation') return new Response(null,{status:404});
   const body = await req.text();
@@ -150,6 +168,9 @@ export async function handleBot(req,env,local,send=telegram) {
   const data = JSON.parse(body);
   if (Math.abs(data.time-Date.now()) > 120000) return new Response(null,{status:400});
   if (route === '/initialize') await importOnce(env.DB,token,data.state);
-  else await checkShop(env.DB,token,local,send,new Map(data.offers));
+  else {
+    if (Number.isInteger(data.pending)) await stamp(env.DB,data.pending ? 'telegram_backlog' : 'telegram_caught_up');
+    await checkShop(env.DB,token,local,send,new Map(data.offers));
+  }
   return ok();
 }

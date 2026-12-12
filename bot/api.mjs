@@ -6,13 +6,31 @@ export const workerURL = new URL(endpoint).origin;
 export const proof = (token, purpose) => createHmac('sha256',token).update('nutella-shop:v1:'+purpose).digest('base64url');
 
 export async function telegram(token,method,body) {
-  const response = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
-    method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(9000),
-    redirect:'error', body:JSON.stringify(body)
-  });
-  const result = await response.json();
+  let response;
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),9000);
+  try {
+    response = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
+      method:'POST', headers:{'Content-Type':'application/json'}, signal:controller.signal,
+      redirect:'manual', body:JSON.stringify(body)
+    });
+  } catch (error) {
+    const reason = /not a function/i.test(error.message) ? 'function' : /illegal invocation/i.test(error.message) ? 'invocation' :
+      /signal/i.test(error.message) ? 'signal' : /url/i.test(error.message) ? 'url' :
+      /fetch failed/i.test(error.message) ? 'fetch' : /connect/i.test(error.message) ? 'connect' : error.name;
+    throw Object.assign(Error('Telegram request failed'),{stage:'network_'+reason});
+  } finally {
+    clearTimeout(timer);
+  }
+  if (response.status >= 300 && response.status < 400) throw Error('Telegram redirected a request');
+  const result = await response.json().catch(()=>null);
+  if (!result) throw Object.assign(Error('Telegram invalid response'),{stage:'invalid_'+response.status});
   if (response.status === 403 && method === 'sendMessage') return false;
-  if (!result.ok) throw Error('Telegram ' + method + ' failed: ' + response.status);
+  if (!result.ok) {
+    const reason = /parse entities/i.test(result.description) ? 'markup' :
+      /button/i.test(result.description) ? 'button' : /chat not found/i.test(result.description) ? 'chat' : 'error';
+    throw Object.assign(Error('Telegram ' + method + ' failed: ' + response.status),{stage:'api_'+response.status+'_'+reason});
+  }
   return result.result;
 }
 
