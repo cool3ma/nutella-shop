@@ -31,18 +31,26 @@ async function run() {
     const m = update.message;
     if (m?.chat?.type !== 'private' || !m.text || m.from?.id !== m.chat.id || m.from.is_bot) continue;
     const id = m.chat.id;
-    if (!state.users[id] && !/^\/(start|sync|help)\b/i.test(m.text)) continue;
-    if (!state.users[id] && Object.keys(state.users).length >= 100) continue;
-    const user = state.users[id] ??= {keys:[], active:{}};
+    if (!state.users[id] && !/^\/(start|sync|help|status|stop)\b/i.test(m.text)) continue;
+    const user = state.users[id] ?? {keys:[], active:{}};
     if (m.message_id <= (user.lastMessage ?? 0)) continue;
     replies.set(id,command(user,m.text));
+    // Starting the bot or asking for help does not create a subscription.
+    if (!user.keys.length) continue;
+    if (!state.users[id] && Object.keys(state.users).length >= 100) {
+      replies.set(id,'Сейчас все места для подписок заняты. Список не сохранён.');
+      continue;
+    }
+    state.users[id] = user;
     user.lastMessage = m.message_id;
   }
   async function send(id,text) {
     return telegram('sendMessage',{chat_id:Number(id),text,link_preview_options:{is_disabled:true}});
   }
+  // Only confirm subscriptions that were successfully stored.
+  await save();
   for (const [id,text] of replies) {
-    if (!await send(id,text)) state.users[id].paused = true;
+    if (!await send(id,text) && state.users[id]) state.users[id].paused = true;
   }
   await save();
   if (updates.length) {
