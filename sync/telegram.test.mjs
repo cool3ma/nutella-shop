@@ -139,6 +139,43 @@ test('Pair and pause commands update the site before the bot replies',async()=>{
   assert.match(replies[4][1],/Уведомления включены/);
 });
 
+test('Inline panels edit in place, keep typed commands independent and ignore repeated taps',async()=>{
+  const env = envForTest();
+  const state = seal({users:{111:{keys:['item:a','item:b'],active:{},lastMessage:20}}},token);
+  await handleBot(signed('/initialize',{state}),env);
+  const offers = JSON.stringify([['item:a',{name:'A & B',price:800,included:true}],['item:b',{name:'Expired',end:1}]]);
+  env.DB.prepare('INSERT INTO shop_snapshot(slot,checked,offers) VALUES(1,?,?)').bind(Date.now(),offers).run();
+  const calls = [];
+  const run = req=>handleBot(req,env,undefined,async(_,method,args)=>{
+    calls.push({method,...args});
+    return true;
+  });
+  const tap = (id,name,actor=111)=>run(request('/telegram',{callback_query:{
+    id,from:{id:actor},message:{chat:{type:'private',id:111},from:{is_bot:true},message_id:12},data:'ns:'+name
+  }},{'X-Telegram-Bot-Api-Secret-Token':proof(token,'webhook')}));
+  const buttons = ()=>calls.at(-1).reply_markup.inline_keyboard.flat().map(b=>b.callback_data);
+  await tap('a','stop',222);
+  await tap('b','unknown');
+  assert.equal(calls.length,0);
+  await tap('c','stop');
+  assert.deepEqual(calls.map(c=>c.method),['answerCallbackQuery','editMessageText']);
+  assert.equal(calls.at(-1).message_id,12);
+  assert.ok(buttons().includes('ns:resume'));
+  await tap('d','resume');
+  assert.ok(buttons().includes('ns:stop'));
+  await tap('c','stop');
+  assert.equal(calls.at(-1).method,'answerCallbackQuery');
+  await tap('e','list');
+  assert.match(calls.at(-1).text,/уведомления включены.*[\s\S]*A &amp; B — только в комплекте за 800/);
+  assert.doesNotMatch(calls.at(-1).text,/Expired/);
+  await tap('f','help');
+  assert.ok(buttons().includes('ns:status'));
+  await tap('g','menu');
+  assert.equal(calls.at(-1).method,'sendMessage');
+  await run(update('/status',21));
+  assert.match(calls.at(-1).text,/Уведомления включены/);
+});
+
 test('Pair and accepted edits check the current shop immediately, without duplicates or paused alerts',async t=>{
   const env=envForTest();
   const pending=[],messages=[];

@@ -24,8 +24,10 @@ async function run() {
     const {state} = await storage(token);
     if (!state.users || !Object.keys(state.users).length) throw Error('GitHub state not found for migration');
     await post('/initialize',{state:seal(state,token)});
+  }
+  if (!current.url || (current.allowed_updates?.length && !current.allowed_updates.includes('callback_query'))) {
     await telegram(token,'setWebhook',{
-      url:webhook,secret_token:proof(token,'webhook'),allowed_updates:['message'],
+      url:webhook,secret_token:proof(token,'webhook'),allowed_updates:['message','callback_query'],
       max_connections:1,drop_pending_updates:false
     });
   }
@@ -41,7 +43,9 @@ async function run() {
   const [ru,en] = await Promise.all([feed('ru'),feed('en').catch(()=>null)]);
   const offers = offersFor(ru,en,Date.now());
   const check = await telegram(token,'getWebhookInfo',{});
-  if (check.url !== webhook) throw Error('Telegram did not confirm the webhook');
+  if (check.url !== webhook || (check.allowed_updates?.length && !check.allowed_updates.includes('callback_query'))) {
+    throw Error('Telegram did not confirm the webhook and buttons');
+  }
   console.log('Telegram webhook active.');
   await post('/rotation',{offers:[...offers],pending:check.pending_update_count});
   console.log('Checked the current rotation.');

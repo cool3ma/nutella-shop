@@ -1,5 +1,5 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
-import {command,status,invalidLink,changes,offersFor} from '../bot/alerts.mjs';
+import {command,status,listSummary,invalidLink,changes,offersFor} from '../bot/alerts.mjs';
 import {sync,receive} from '../bot/link.mjs';
 import {seal,unseal} from '../bot/storage.mjs';
 import {message,telegram,proof,feed} from '../bot/api.mjs';
@@ -22,17 +22,44 @@ async function save(db,token,chat,record,version,answered=null) {
 
 // Telegram delivers one update at a time. Persist the reply until Telegram accepts it.
 async function handleCommand(data,db,token,local,send,changed) {
-  const m = data.message;
-  if (m?.chat?.type !== 'private' || !m.text || m.from?.id !== m.chat.id || m.from.is_bot) return ok();
+  const tap = data.callback_query;
+  const m = tap ? tap.message : data.message;
+  const sender = tap ? tap.from : m?.from;
+  if (m?.chat?.type !== 'private' || !sender || sender.id !== m.chat.id || sender.is_bot) return ok();
+  const action = tap && /^ns:(menu|status|list|help|stop|resume)$/.exec(tap.data)?.[1];
+  if (tap ? !action || !tap.id || !m.from?.is_bot || !m.message_id : !m.text) return ok();
+  const text = tap ? '/' + (['menu','list'].includes(action) ? 'status' : action) : m.text.trim();
+  const page = action === 'list' ? '/list' : text.split(/\s+/,1)[0].toLowerCase();
+  const edit = tap && action !== 'menu';
+  if (tap) {
+    // A replayed callback may already have expired. Its action is still idempotent.
+    try { await send(token,'answerCallbackQuery',{callback_query_id:tap.id}); }
+    catch { /* Expired tap. Still finish the saved action. */ }
+  }
+  async function respond(reply,user) {
+    const body = message(id,reply,false,user,page);
+    if (edit) {
+      try {
+        return await send(token,'editMessageText',{...body,message_id:m.message_id});
+      } catch (error) {
+        if (!error.stage?.startsWith('api_400_')) throw error;
+      }
+    }
+    return send(token,'sendMessage',body);
+  }
   const id = String(m.chat.id);
   const chat = chatKey(token,id);
   const row = await db.prepare('SELECT payload,version FROM bot_users WHERE chat=?').bind(chat).first();
   const record = row ? unseal(row.payload,token) : {id,user:{keys:[],active:{}}};
   const user = record.user;
-  if (m.message_id < user.lastMessage || (m.message_id === user.lastMessage && !record.reply)) return ok();
+  // A tap on an older panel has its own ID, unrelated to the last typed message.
+  const key = tap ? 'tap:'+tap.id : 'msg:'+m.message_id;
+  const retry = record.reply && (record.pending === key ||
+    (!record.pending && !tap && m.message_id === user.lastMessage));
+  if (!retry && (tap ? record.taps?.includes(tap.id) : m.message_id <= user.lastMessage)) return ok();
+  if (record.reply && !retry) return new Response('Retry',{status:503});
   let version = row?.version ?? 0;
-  if (m.message_id !== user.lastMessage) {
-    const text = m.text.trim();
+  if (!retry) {
     const pair = text.match(/^\/start s1_([\w-]{43})$/);
     if (!row && (pair || /^\/(sync|add)\b/i.test(text))) {
       const {total} = await db.prepare('SELECT COUNT(*) AS total FROM bot_users').first();
@@ -57,28 +84,37 @@ async function handleCommand(data,db,token,local,send,changed) {
       }
     } else {
       reply = command(user,text);
+      let stale = false;
       if (user.link && /^\/(start|status|stop|resume)$/i.test(text)) {
         try {
           await sync(user,id,token,user.link,local);
           reply = /^\/start$/i.test(text) ? command(user,text) : status(user);
         } catch {
-          reply += '\n\nСайт пока не ответил. Показываю последний сохранённый список.';
+          stale = true;
         }
       }
+      if (action === 'list' && (user.link || user.keys.length)) {
+        const snapshot = await db.prepare('SELECT checked,offers FROM shop_snapshot WHERE slot=1').first();
+        reply = listSummary(user,snapshot);
+      }
+      if (stale) reply += '\n\nСайт пока не ответил. Показываю последний сохранённый список.';
     }
     if (!row && !user.keys.length && !user.link) {
-      await send(token,'sendMessage',message(id,reply));
+      await respond(reply,user);
       return ok();
     }
-    user.lastMessage = m.message_id;
+    if (tap) record.taps = [...(record.taps ?? []).slice(-15),tap.id];
+    else user.lastMessage = m.message_id;
+    record.pending = key;
     record.reply = reply;
     if (!await save(db,token,chat,record,version)) return new Response('Retry',{status:503});
     version++;
   }
-  if (!await send(token,'sendMessage',message(id,record.reply))) user.paused = true;
+  if (!await respond(record.reply,user)) user.paused = true;
   record.reply = null;
+  record.pending = null;
   const saved = await save(db,token,chat,record,version,Date.now());
-  if (saved && user.link && !user.paused && user.keys.length && /^\/(?:resume$|start s1_)/i.test(m.text.trim())) {
+  if (saved && user.link && !user.paused && user.keys.length && /^\/(?:resume$|start s1_)/i.test(text)) {
     changed?.(listKey(user.link));
   }
   return ok();
@@ -205,7 +241,7 @@ export async function handleBot(req,env,local,send=telegram,changed) {
       try {
         return await send(token,method,args);
       } catch (error) {
-        if (!error.stage?.startsWith('network_') || method !== 'sendMessage') throw error;
+        if (!error.stage?.startsWith('network_') || !['sendMessage','editMessageText'].includes(method)) throw error;
         // Telegram also accepts a Bot API call in the webhook response.
         await stamp(env.DB,'inline_'+error.stage);
         responseBody = {method,...args};

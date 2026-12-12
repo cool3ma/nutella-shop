@@ -59,7 +59,7 @@ const noun = new Intl.PluralRules('ru');
 const count = n => n + ' ' + ({one:'предмет',few:'предмета',many:'предметов'}[noun.select(n)] ?? 'предметов');
 export const validKey = key => typeof key === 'string' && /^(item|offer):[a-z0-9._:/-]{1,250}$/.test(key);
 export const invalidLink = 'Не удалось подключить избранное по этой ссылке. Открой «Избранное» в своём браузере и нажми «Открыть бота». Если ссылка устарела, сначала нажми «Подключить».';
-const timing = 'На команды отвечаю сразу. Когда ты добавляешь предмет, я сразу сверяю его с последними данными магазина. Обновляю их примерно раз в 15 минут.';
+const timing = 'Новое сердечко сразу сверяю с последними данными магазина. Сам магазин проверяю примерно раз в 15 минут.';
 const help = `🔔 <b>Что ты ждёшь в Fortnite?</b>
 Отметь предмет сердечком в Nutella Shop. Когда он появится в магазине, пришлю цену и срок продажи. Если доступен только комплект, укажу цену за весь набор.
 
@@ -68,29 +68,42 @@ const help = `🔔 <b>Что ты ждёшь в Fortnite?</b>
 2. Нажми «Подключить» → «Открыть бота».
 3. Нажми «Старт» в Telegram и дождись подтверждения.
 
-Дальше список обновляется автоматически. Проверить его можно через /status.
+Дальше список обновляется автоматически.
 
 ${timing}`;
 const linkedHelp = `<b>Как управлять избранным</b>
 Меняй список сердечками на сайте. Он обновится автоматически. Держать вкладку открытой для уведомлений не нужно.
-
-/status — проверить список и уведомления
-/stop — поставить уведомления на паузу
-/resume — включить их снова
 
 <b>Хочешь сменить браузер?</b>
 В новом браузере открой «Избранное» → «Подключить» → «Открыть бота» и нажми «Старт». Я переключусь на новый список. Прежний останется в старом браузере.
 
 ${timing}`;
 export function status(user,cmd = '/status') {
-  if (!user.keys.length && !user.link) return 'Избранное пока не подключено. Нажми /help, и я покажу, как его подключить.';
+  if (!user.keys.length && !user.link) return 'Избранное пока не подключено. Открой его в браузере, где ставил сердечки, и нажми «Подключить».';
   const list = user.keys.length ? 'В списке ' + count(user.keys.length) + '.' : 'В избранном пока пусто.';
-  if (user.paused) return '🔕 <b>Уведомления на паузе</b>\n' + list + '\n\nСписок сохранён. Чтобы снова получать сообщения, нажми /resume.';
-  const hint = !user.link ? 'Слежу за списком из чата. Чтобы подключить избранное с сайта, нажми /help.'
+  if (user.paused) return '🔕 <b>Уведомления на паузе</b>\n' + list + '\n\nСписок сохранён. Включишь уведомления — я снова проверю магазин.';
+  const hint = !user.link ? 'Слежу за списком из чата. В «Помощи» есть инструкция по подключению сайта.'
     : user.keys.length ? 'Список обновляется автоматически. Когда предмет появится в магазине, пришлю цену и срок продажи.'
     : 'Нажми ♡ на карточке предмета в Nutella Shop. Когда он появится в магазине, я напишу сюда.';
   const title = user.link && cmd === '/start' ? '✅ Избранное подключено' : '🔔 Уведомления включены';
-  return '<b>' + title + '</b>\n' + list + '\n\n' + hint + '\n\n/stop — поставить уведомления на паузу';
+  return '<b>' + title + '</b>\n' + list + '\n\n' + hint;
+}
+export function listSummary(user,snapshot,now=Date.now()) {
+  const heading = '<b>Мой список</b>\n';
+  if (!user.keys.length) return heading + 'В избранном пока пусто. Нажми ♡ на карточке предмета в магазине или каталоге.';
+  const intro = heading + 'В избранном ' + count(user.keys.length) +
+    (user.paused ? ' · на паузе' : ' · уведомления включены');
+  if (!snapshot || now-snapshot.checked > 30*60000 ||
+      new Date(snapshot.checked).toISOString().slice(0,10) !== new Date(now).toISOString().slice(0,10)) {
+    return intro + '\n\nЖду свежие данные магазина. Проверь чуть позже.';
+  }
+  const offers = new Map(JSON.parse(snapshot.offers));
+  const matches = user.keys.map(k=>offers.get(k)).filter(o=>o && (!o.end || o.end > now) && (!o.start || o.start <= now));
+  if (!matches.length) return intro + '\n\nСейчас в магазине нет предметов из твоего списка.';
+  const lines = matches.slice(0,8).map(o=>escape(o.name.slice(0,100)) + ' — ' +
+    (o.included ? 'только в комплекте за ' : '') + o.price.toLocaleString('ru-RU') + ' В-баксов');
+  if (matches.length > lines.length) lines.push('И ещё ' + count(matches.length - lines.length));
+  return intro + '\n\n<b>Сейчас в магазине</b>\n' + lines.join('\n');
 }
 export function replaceList(user,keys) {
   user.keys = [...new Set(keys)];
@@ -99,16 +112,16 @@ export function replaceList(user,keys) {
 export function command(user, text) {
   const [cmd,...args] = text.trim().toLowerCase().split(/\s+/);
   if (cmd === '/help') return user.link ? linkedHelp : help;
-  if (cmd === '/start') return user.link || user.keys.length ? status(user,cmd) + '\n/help — как управлять избранным' : help;
+  if (cmd === '/start') return user.link || user.keys.length ? status(user,cmd) : help;
   if (cmd === '/status') return status(user);
   if (cmd === '/stop' || cmd === '/resume') {
     if (!user.keys.length && !user.link) return status(user);
     user.paused = cmd === '/stop';
     return status(user,cmd);
   }
-  if (!['/sync','/add'].includes(cmd)) return 'Не узнал команду.\n\n/status — проверить список и уведомления\n/help — как управлять избранным';
+  if (!['/sync','/add'].includes(cmd)) return status(user);
   if (user.link) return 'Список уже связан с сайтом. Просто добавь или убери сердечко на карточке.';
-  if (!args.length || args.some(k=>!validKey(k))) return 'Не смог прочитать список. Его можно подключить прямо с сайта. Инструкция — /help.';
+  if (!args.length || args.some(k=>!validKey(k))) return 'Не смог прочитать список. Подключи избранное через сайт.';
   const keys = [...new Set(cmd === '/sync' ? args : user.keys.concat(args))];
   if (keys.length > 500) return 'В список помещается 500 предметов. Предыдущий список сохранён.';
   replaceList(user,keys);

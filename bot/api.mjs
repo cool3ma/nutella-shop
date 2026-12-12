@@ -25,7 +25,8 @@ export async function telegram(token,method,body) {
   if (response.status >= 300 && response.status < 400) throw Error('Telegram redirected a request');
   const result = await response.json().catch(()=>null);
   if (!result) throw Object.assign(Error('Telegram invalid response'),{stage:'invalid_'+response.status});
-  if (response.status === 403 && method === 'sendMessage') return false;
+  if (response.status === 403 && ['sendMessage','editMessageText'].includes(method)) return false;
+  if (method === 'editMessageText' && response.status === 400 && /message is not modified/i.test(result.description)) return true;
   if (!result.ok) {
     const reason = /parse entities/i.test(result.description) ? 'markup' :
       /button/i.test(result.description) ? 'button' : /chat not found/i.test(result.description) ? 'chat' : 'error';
@@ -34,9 +35,25 @@ export async function telegram(token,method,body) {
   return result.result;
 }
 
-export function message(chat,text,shop=false) {
-  const button = shop ? {text:'Открыть магазин',url:home} : {text:'Открыть избранное',url:savedUrl};
-  return {chat_id:Number(chat),text,parse_mode:'HTML',reply_markup:{inline_keyboard:[[button]]},
+const action = (text,name) => ({text,callback_data:'ns:'+name});
+export function message(chat,text,shop=false,user=null,page='') {
+  const linked = Boolean(user?.link || user?.keys?.length);
+  const favorites = {text:'❤️ Открыть избранное',url:savedUrl};
+  const checkLink = action('🔄 Проверить подключение','status');
+  let rows;
+  if (shop) {
+    rows = [[{text:'🛍️ Открыть магазин',url:home},action('🔔 Уведомления','menu')]];
+  } else if (page === '/help' || page === '/list') {
+    rows = [[favorites],[linked ? action('↩️ К уведомлениям','status') : checkLink]];
+  } else if (linked) {
+    const toggle = user.paused ? {...action('🔔 Включить уведомления','resume'),style:'primary'}
+      : action('🔕 Поставить на паузу','stop');
+    rows = [[favorites],[action('📋 Мой список','list'),action('❓ Помощь','help')],[toggle]];
+  } else {
+    rows = [[{...favorites,style:'primary'}],[checkLink]];
+    if (page !== '/start') rows.push([action('🔗 Как подключить','help')]);
+  }
+  return {chat_id:Number(chat),text,parse_mode:'HTML',reply_markup:{inline_keyboard:rows},
     link_preview_options:{is_disabled:true}};
 }
 
