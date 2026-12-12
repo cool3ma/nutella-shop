@@ -25,6 +25,20 @@ async function capture(day, output) {
     }
 
     await page.evaluate(() => document.fonts.ready);
+    // fonts.ready also resolves when Chrome silently substitutes another serif.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument');
+    const { nodeId } = await cdp.send('DOM.querySelector', {
+      nodeId: root.nodeId, selector: '#shop-title span'
+    });
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+    await cdp.detach();
+    console.log('Banner font', fonts.map(font => font.postScriptName));
+    if (!fonts.some(font => font.postScriptName === 'Georgia-BoldItalic' && font.glyphCount > 0)) {
+      throw new Error('Missing Georgia Bold Italic in shop banner');
+    }
     // Measure the first row each day. Large bundles span several grid columns.
     const height = await page.evaluate(() => {
       // Keep the carousel still between checking its assets and taking the shot.

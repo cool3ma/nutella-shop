@@ -12,7 +12,11 @@ concurrency:
 jobs:
   capture:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    # Match the system fonts used by desktop Chrome on Windows.
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 5
     permissions:
       contents: write
