@@ -1449,6 +1449,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #turn-stage video {width:100%;height:100%;object-fit:contain;position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none;}
 #turn-stage video:active {cursor:grabbing;}
 #turn-message {z-index:1;pointer-events:none;color:#f9ddc0;padding:16px;text-align:center;font-size:14px;}
+#turn-other {margin:0 auto 16px;display:block;}
+#turn-stage:has(video[hidden]) {height:140px;}
+#turn-stage:has(video[hidden]) ~ :is(.turn-controls,#turn-hint) {display:none;}
+#detail.viewing-turn #emote-player {display:none;}
 .turn-controls {display:flex;align-items:center;gap:16px;padding:10px 18px 0;}
 #turn-toggle {flex:none;border-radius:50%;background:#ffe5bd;color:#351c16;width:42px;height:42px;}
 #turn-range {width:100%;min-width:0;height:40px;margin:0;accent-color:#ffad86;cursor:ew-resize;}
@@ -3110,6 +3114,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <input id="turn-range" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение обзора" aria-describedby="turn-hint">
       </div>
       <p id="turn-hint">Потяни скин влево или вправо, чтобы повернуть его</p>
+      <button class="secondary" id="turn-other" hidden>Другие варианты просмотра</button>
     </section>
     <section class="detail-section emote-player" id="emote-player" aria-label="Видео эмоции" tabindex="-1" hidden>
       <div id="emote-frame"></div>
@@ -3885,7 +3890,7 @@ function telegramPanel() {
   chat.href = botUrl + (pending && tgLink?.revision ? '?start=s1_' + tgLink.code : '');
   $('#tg-hint').textContent = pending
     ? (state.saved.size ? 'Бот ответит «Избранное подключено» и покажет, сколько предметов в списке.' : 'В этом браузере пока нет избранного. Если у бота уже есть список, он переключится на пустой.') + '\n\nСсылка личная и действует сутки. Не пересылай её.'
-    : 'На команды бот отвечает сразу. Магазин проверяет примерно раз в 15 минут. Если предмет продаётся только в комплекте, бот укажет цену за весь набор.\n\n/status — проверить список и уведомления\n/stop — поставить уведомления на паузу\n/resume — включить их снова\n/help — узнать, как сменить браузер';
+    : 'Добавил предмет в избранное? Бот сразу сверит его с последними данными магазина. Новые предложения он проверяет примерно раз в 15 минут. Если доступен только комплект, бот укажет цену за весь набор.\n\n/status — проверить список и уведомления\n/stop — поставить уведомления на паузу\n/resume — включить их снова\n/help — узнать, как сменить браузер';
   $('#tg-relink').hidden = !tgLink?.revision || !['active','paused'].includes(status);
 }
 async function tgSend() {
@@ -4487,6 +4492,8 @@ function render() {
   }
   const results = $('#results');
   priceObserver.disconnect();
+  turnObserver.disconnect();
+  turnQueue.clear();
   state.rendered.clear();
   const working = isShop ? !state.shop && state.shopStatus === 'loading'
     : state.tab === 'catalog' && ['idle', 'loading'].includes(state.catalogStatus);
@@ -4722,6 +4729,9 @@ const priceObserver = new IntersectionObserver(entries => {
 }, { rootMargin: '160px 0px' });
 
 function observeCardPrices() {
+  for (const badge of document.querySelectorAll('[data-turn-card][hidden]')) {
+    turnObserver.observe(badge.parentElement);
+  }
   const slots = document.querySelectorAll('[data-card-price]');
   const smallSearch = slots.length <= 24 && $('#query').value.trim();
   for (const slot of slots) {
@@ -5000,9 +5010,47 @@ const emotePreviews = new Map([
   ['item:eid_landlubbers', { video: 'mwdkGUsG9GQ' }]
 ]);
 
-// FN Api mirrors Epic's turntable clips for live offers. Match the primary
-// outfit only: other items in the same offer may have different models.
-let turntables = new Map();
+// Keep exact-ID matches across shop rotations. Store only links, never video files.
+const turntables = new Map();
+const turnCache = new Map();
+const turnRequests = new Map();
+const turnChecked = new Map();
+const turnFailed = new Set();
+const turnQueue = new Map();
+const clipUrl = url => typeof url === 'string' &&
+  /^https:\/\/cdn\.fn-api\.cc\/media\/video\/[\w-]+\/turntable-\d+x\d+\.(mp4|webm)$/.test(url);
+const storedTurns = read('turntables',[]);
+if (Array.isArray(storedTurns)) for (const row of storedTurns) {
+  if (!Array.isArray(row)) continue;
+  const [key,time,urls] = row;
+  if (!/^item:[\w-]+$/.test(key) || !Number.isFinite(time) || time < Date.now()-30*86400000 ||
+      !Array.isArray(urls) || !urls.length || !urls.every(clipUrl)) continue;
+  turntables.set(key,urls);
+  turnCache.set(key,row);
+}
+let turnSaveTimer;
+function rememberTurn(key,video) {
+  const urls = Object.values(video ?? {}).filter(clipUrl);
+  if (!urls.length || turnFailed.has(key)) return;
+  turntables.set(key,urls);
+  turnCache.set(key,[key,Date.now(),urls]);
+  clearTimeout(turnSaveTimer);
+  turnSaveTimer = setTimeout(()=>write('turntables',[...turnCache.values()]),500);
+}
+function updateTurnButtons() {
+  for (const button of document.querySelectorAll('[data-turn-card]')) {
+    button.hidden = !turntables.has(state.rendered.get(button.dataset.turnCard)?.key);
+  }
+  const action = $('[data-turn-open]');
+  if (action) {
+    action.hidden = !turntables.has(state.selected?.key);
+    const loading = $('#detail-content [data-turn-loading]');
+    const other = $('#detail-content [data-outfit-video]');
+    const waiting = action.hidden && turnRequests.has(state.selected?.key);
+    if (loading) loading.hidden = !waiting;
+    if (other) other.hidden = (!action.hidden || waiting) && emotePlayer.hidden;
+  }
+}
 let turnRefresh = 0;
 async function loadTurntables() {
   if (Date.now() < turnRefresh) return;
@@ -5011,25 +5059,62 @@ async function loadTurntables() {
     const shop = await fetchJson('https://prod.fn-api.cc/v1/itemshop');
     const expires = Date.parse(shop.resetsAt);
     if (!(expires > Date.now()) || !Array.isArray(shop.data)) return;
-    const next = new Map();
     for (const offer of shop.data) {
+      // Other outfits in a bundle can use different models.
       const id = /^AthenaCharacter:([\w-]+)$/i.exec(offer.primaryTemplateId)?.[1];
-      if (!id || !offer.media?.video) continue;
-      const sources = Object.values(offer.media.video).filter(url =>
-        typeof url === 'string' && /^https:\/\/cdn\.fn-api\.cc\/media\/video\/[\w-]+\/turntable-\d+x\d+\.(mp4|webm)$/.test(url));
-      if (sources.length) next.set(keyFor(id),sources);
+      if (id) rememberTurn(keyFor(id),offer.media?.video);
     }
-    turntables = next;
     turnRefresh = Math.min(expires, Date.now() + 1800000);
-    for (const button of document.querySelectorAll('[data-turn-card]')) {
-      button.hidden = !turntables.has(state.rendered.get(button.dataset.turnCard)?.key);
-    }
-    const action = $('[data-turn-open]');
-    if (action) action.hidden = !turntables.has(state.selected?.key);
+    updateTurnButtons();
   } catch {
     // The rest of the shop works independently of the preview feed.
   }
 }
+
+// Individual cosmetic records can still carry previews outside today's shop.
+// Only look up visible cards, with priority for an opened detail sheet.
+let turnTimerQueue;
+function lookupTurn(item) {
+  if (item?.type !== 'outfit' || !item.id || turntables.has(item.key) || turnFailed.has(item.key) ||
+      turnChecked.get(item.key) > Date.now() || turnRequests.has(item.key)) return;
+  const request = fetchJson('https://prod.fn-api.cc/v1/cosmetics/br/'+encodeURIComponent(item.id),8500)
+    .then(({data})=>{
+      if (data?.type?.value !== 'outfit' || keyFor(data.id) !== item.key) return;
+      rememberTurn(item.key,data.media?.video);
+      turnChecked.set(item.key,Date.now()+1800000);
+      if (turntables.has(item.key)) updateTurnButtons();
+    })
+    .catch(error=>{
+      turnChecked.set(item.key,Date.now()+(error.message === '404' ? 1800000 : 60000));
+      if (error.message === '429') turnQueue.clear();
+    })
+    .finally(()=>{
+      turnRequests.delete(item.key);
+      if (state.selected?.key === item.key) updateTurnButtons();
+    });
+  turnRequests.set(item.key,request);
+}
+function nextTurnLookup() {
+  turnTimerQueue = null;
+  if (document.hidden || !turnQueue.size) return;
+  if (turnRequests.size < 3) {
+    const [card,item] = turnQueue.entries().next().value;
+    turnQueue.delete(card);
+    if (card.isConnected) lookupTurn(item);
+  }
+  if (turnQueue.size) turnTimerQueue = setTimeout(nextTurnLookup,400);
+}
+const turnObserver = new IntersectionObserver(entries=>{
+  for (const {target,isIntersecting} of entries) {
+    const badge = target.querySelector('[data-turn-card]');
+    if (!isIntersecting || !target.isConnected || !badge?.hidden) turnQueue.delete(target);
+    else turnQueue.set(target,state.rendered.get(badge.dataset.turnCard));
+  }
+  if (!turnTimerQueue && turnQueue.size) turnTimerQueue = setTimeout(nextTurnLookup,350);
+});
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && !turnTimerQueue) nextTurnLookup();
+});
 
 const turnPanel = $('#turntable');
 const turnToggle = $('#turn-toggle');
@@ -5055,6 +5140,8 @@ function showTurntable() {
   const sources = turntables.get(item?.key);
   if (!sources || !turnPanel.hidden) return;
   const video = document.createElement('video');
+  $('#turn-other').hidden = true;
+  stopEmoteVideo();
   turnVideo = video;
   video.muted = video.loop = video.playsInline = true;
   video.setAttribute('aria-label','Обзор 360° · ' + item.name);
@@ -5091,7 +5178,8 @@ function showTurntable() {
   // Prefer transparent WebM where supported. Retry with the other encoding
   // even when a decoder fails after the browser has accepted the first frame.
   const queue = sources.filter(url => video.canPlayType(url.endsWith('.mp4') ? 'video/mp4' : 'video/webm; codecs="vp9"'));
-  const preferred = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '.mp4' : '.webm';
+  const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const preferred = apple && video.canPlayType('video/mp4; codecs="hvc1"') ? '.mp4' : '.webm';
   queue.sort((a,b) => Number(b.endsWith(preferred)) - Number(a.endsWith(preferred)));
   const loadNext = () => {
     if (turnVideo !== video) return;
@@ -5101,7 +5189,8 @@ function showTurntable() {
     if (!url) {
       video.pause();
       video.hidden = true;
-      turnMessage.textContent = 'Не удалось воспроизвести обзор. Открой сайт в другом браузере или попробуй позже.';
+      turnMessage.textContent = 'Не удалось воспроизвести обзор 360° в этом браузере.';
+      $('#turn-other').hidden = false;
       return;
     }
     turnMessage.textContent = 'Загружаем обзор…';
@@ -5141,21 +5230,33 @@ $('#turn-back').onclick = () => {
   stopTurntable();
   ($('[data-turn-open]:not([hidden])') || $('#close')).focus({preventScroll:true});
 };
+$('#turn-other').onclick = () => {
+  const key = state.selected.key;
+  turnFailed.add(key);
+  turntables.delete(key);
+  turnCache.delete(key);
+  write('turntables',[...turnCache.values()]);
+  stopTurntable();
+  updateTurnButtons();
+  $('#detail-content [data-outfit-video]')?.focus();
+};
 const emotePlayer = $('#emote-player');
 const emoteFrame = $('#emote-frame');
 
-function emoteWatchAction(item, current, record) {
-  if (item.type !== 'emote') return '';
+function showcaseAction(item, current, record) {
+  const outfit = item.type === 'outfit';
+  if (!outfit && item.type !== 'emote') return '';
   const catalog = state.catalogByKey.get(item.key);
-  const preview = emotePreviews.get(keyFor(item.id));
+  const preview = outfit ? null : emotePreviews.get(keyFor(item.id));
+  const extra = outfit ? 'data-outfit-video' + ((turntables.has(item.key) || turnRequests.has(item.key)) && emotePlayer.hidden ? ' hidden' : '') : '';
   const video = [item.video, current?.video, catalog?.video, record?.data?.showcaseVideo, preview?.video]
     .find(value => typeof value === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(value));
   if (video) {
     const expanded = !emotePlayer.hidden;
-    return `<button class="watch" type="button" data-emote-video="${video}" data-emote-backup="${esc(preview?.backup)}" aria-controls="emote-player" aria-expanded="${expanded}">${icon('play')}<span>${expanded ? 'Свернуть видео' : 'Смотреть эмоцию'}</span></button>`;
+    return `<button class="watch" type="button" ${extra} data-emote-video="${video}" data-emote-backup="${esc(preview?.backup ?? '')}" aria-controls="emote-player" aria-expanded="${expanded}">${icon('play')}<span>${expanded ? 'Свернуть видео' : outfit ? 'Видео скина' : 'Смотреть эмоцию'}</span></button>`;
   }
-  const search = new URLSearchParams({ search_query: firstValid(item.english, catalog?.english, item.name) + ' Fortnite emote' });
-  return `<a class="watch" href="https://www.youtube.com/results?${esc(search)}" target="_blank" rel="noopener noreferrer">${icon('play')}Найти видео эмоции</a>`;
+  const search = new URLSearchParams({ search_query: firstValid(item.english, catalog?.english, item.name) + (outfit ? ' Fortnite outfit in game showcase' : ' Fortnite emote') });
+  return `<a class="watch" ${extra} href="https://www.youtube.com/results?${esc(search)}" target="_blank" rel="noopener noreferrer">${icon('play')}${outfit ? 'Найти обзор на YouTube ↗' : 'Найти видео эмоции'}</a>`;
 }
 
 function stopEmoteVideo() {
@@ -5168,7 +5269,8 @@ function toggleEmoteVideo(button) {
     const { emoteVideo, emoteBackup } = button.dataset;
     if (!/^[a-zA-Z0-9_-]{11}$/.test(emoteVideo)) return;
     const frame = document.createElement('iframe');
-    frame.title = 'Видео эмоции «' + state.selected.name + '»';
+    frame.title = (state.selected.type === 'outfit' ? 'Видео скина «' : 'Видео эмоции «') + state.selected.name + '»';
+    emotePlayer.setAttribute('aria-label',frame.title);
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -5185,7 +5287,8 @@ function toggleEmoteVideo(button) {
     stopEmoteVideo();
   }
   button.setAttribute('aria-expanded', String(!emotePlayer.hidden));
-  button.querySelector('span').textContent = emotePlayer.hidden ? 'Смотреть эмоцию' : 'Свернуть видео';
+  button.querySelector('span').textContent = emotePlayer.hidden ? (state.selected.type === 'outfit' ? 'Видео скина' : 'Смотреть эмоцию') : 'Свернуть видео';
+  if (state.selected.type === 'outfit') updateTurnButtons();
 }
 
 // BR pickaxes only. Animation classifications from Fortnite Wiki (2026-12-12),
@@ -7509,7 +7612,8 @@ function renderDetail() {
       <div class="detail-actions">
       <button class="secondary" data-detail-save aria-pressed="${saved}">${icon('heart')}${saved ? 'В избранном' : 'В избранное'}</button>
       ${url ? `<a class="watch" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Открыть в магазине Epic</a>` : ''}
-      ${emoteWatchAction(item, current, record)}
+      ${showcaseAction(item, current, record)}
+      ${item.type === 'outfit' && turnRequests.has(item.key) && !turntables.has(item.key) ? '<button class="watch" data-turn-loading disabled>Ищем обзор 360°…</button>' : ''}
       ${item.type === 'outfit' ? `<button type="button" class="watch" data-turn-open aria-controls="turntable" ${turntables.has(item.key) ? '' : 'hidden'}>${icon('rotate')}Обзор 360°</button>` : ''}
       </div>
     </div></div>`;
@@ -7530,6 +7634,7 @@ async function openItem(item, retry = false) {
     stopEmoteVideo();
   }
   state.selected = item;
+  lookupTurn(item);
   const request = ++state.detailRequest;
   const dialog = $('#detail');
   if (retry) state.history.delete(item.key);

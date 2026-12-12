@@ -9,7 +9,7 @@ Browse today's Fortnite Item Shop, look up an outfit's last known price and see 
 ## Shop and catalog
 
 - **Prices on cards.** The shop shows current V-Bucks prices. The catalog shows each item's last known individual price and flags items sold only in bundles.
-- **360° previews.** Tap 360° on a card, then drag or swipe to see the outfit from different angles. The button appears when [FN Api](https://fn-api.cc/docs) has a turntable video from Epic for that outfit.
+- **360° previews.** Drag or swipe to rotate an outfit. The catalog and favorites look up videos by outfit ID through [FN Api](https://fn-api.cc/docs), even for items that have left the shop. If a turntable is unavailable, the card offers a showcase video or a YouTube search.
 - **Search and history.** Search by English or Russian name or item ID. Open a card for past sale dates, bundle contents or an emote preview when available.
 - **Favorites.** Tap ♡ on a card to save it in this browser. The site highlights favorites that return to the shop.
 
@@ -21,7 +21,7 @@ Browse today's Fortnite Item Shop, look up an outfit's last known price and see 
 
 Changes sync automatically. Connecting another browser switches the bot to that browser's favorites.
 
-The bot replies to commands right away and checks the shop about every 15 minutes, even when the site is closed. Alerts include the price and the end of the sale in Moscow time. If an item is only available in a bundle, the alert gives the price of the whole bundle.
+When you add an item, the bot checks it against the latest shop data right away. It refreshes that data about every 15 minutes, even when the site is closed. Alerts include the price and the end of the sale in Moscow time. If an item is only available in a bundle, the alert gives the price of the whole bundle.
 
 | Command | What it does |
 | --- | --- |

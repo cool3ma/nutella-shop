@@ -19,3 +19,10 @@ CREATE TABLE IF NOT EXISTS bot_checks (
   name TEXT PRIMARY KEY,
   checked INTEGER NOT NULL
 ) WITHOUT ROWID;
+
+-- Only public shop prices and availability. No subscriptions or chat IDs.
+CREATE TABLE IF NOT EXISTS shop_snapshot (
+  slot INTEGER PRIMARY KEY CHECK(slot=1),
+  checked INTEGER NOT NULL,
+  offers TEXT NOT NULL
+);

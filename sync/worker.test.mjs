@@ -10,7 +10,7 @@ function testStore() {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
   const env = {DB:{prepare:sql=>({bind:(...args)=>({
-    first:()=>db.prepare(sql).get(...args),run:()=>db.prepare(sql).run(...args)
+    first:()=>db.prepare(sql).get(...args),run:()=>({meta:db.prepare(sql).run(...args)})
   })})}};
   const request = async (url,options)=>{
     const req = new Request(url,options);

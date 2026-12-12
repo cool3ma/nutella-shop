@@ -1,4 +1,4 @@
-import {handleBot,scheduled} from './telegram.mjs';
+import {handleBot,scheduled,checkFavorites} from './telegram.mjs';
 const site = 'https://cool3ma.github.io';
 const isKey = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 const headers = {
@@ -17,14 +17,15 @@ export default {
   async scheduled(event,env,ctx) {
     ctx.waitUntil(scheduled(env,local(env)));
   },
-  async fetch(req,env) {
-    if (new URL(req.url).pathname === '/v1') return lists(req,env);
-    try { return await handleBot(req,env,local(env)); }
+  async fetch(req,env,ctx) {
+    const changed = id => ctx?.waitUntil(checkFavorites(env,local(env),id));
+    if (new URL(req.url).pathname === '/v1') return lists(req,env,false,changed);
+    try { return await handleBot(req,env,local(env),undefined,changed); }
     catch { return new Response('Retry',{status:503}); }
   }
 };
 
-async function lists(req,env,internal=false) {
+async function lists(req,env,internal=false,changed) {
     if (new URL(req.url).pathname !== '/v1') return reply({},404);
     const origin = req.headers.get('Origin');
     if (origin && origin !== site) return reply({},403);
@@ -40,17 +41,20 @@ async function lists(req,env,internal=false) {
     if (action === 'write' || action === 'status') {
       if (!isKey(data.writer)) return reply({},400);
       const writer = await digest(data.writer);
+      let accepted = false;
       if (action === 'write') {
         if (!Number.isSafeInteger(revision) || revision < 1 || typeof payload !== 'string' ||
             !/^[A-Za-z0-9_-]{40,175000}$/.test(payload)) return reply({},400);
-        await db.prepare(`INSERT INTO lists(id,writer,payload,revision,created) VALUES(?,?,?,?,?)
+        const result = await db.prepare(`INSERT INTO lists(id,writer,payload,revision,created) VALUES(?,?,?,?,?)
           ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision
           WHERE lists.writer=excluded.writer AND lists.revision<excluded.revision AND lists.status!='detached'`)
           .bind(id,writer,payload,revision,now).run();
+        accepted = result.meta.changes === 1;
       }
       const row = await db.prepare('SELECT revision,status,created FROM lists WHERE id=? AND writer=?').bind(id,writer).first();
       if (!row) return reply({},404);
       if (row.status === 'pending' && row.created < now - 86400000) return reply({status:'expired'});
+      if (accepted && row.status === 'active' && row.revision === revision) changed?.(id);
       return reply({status:row.status, revision:row.revision});
     }
     if (!isKey(data.reader) || action !== 'read' || !['active','paused','detached'].includes(data.status)) return reply({},400);

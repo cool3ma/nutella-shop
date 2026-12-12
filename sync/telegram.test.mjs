@@ -138,3 +138,51 @@ test('Pair and pause commands update the site before the bot replies',async()=>{
   assert.match(replies[3][1],/паузе/);
   assert.match(replies[4][1],/Уведомления включены/);
 });
+
+test('Pair and accepted edits check the current shop immediately, without duplicates or paused alerts',async t=>{
+  const env=envForTest();
+  const pending=[],messages=[];
+  const ctx={waitUntil:promise=>pending.push(promise)};
+  const run=req=>worker.fetch(req,env,ctx);
+  const flush=async()=>Promise.all(pending.splice(0));
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.ok(url.endsWith('/sendMessage'));
+    const {chat_id,text}=JSON.parse(init.body);
+    assert.equal(chat_id,111);
+    messages.push(text);
+    return Response.json({ok:true,result:true});
+  });
+  const offers=[['item:a',{name:'Первый',price:800}],['item:b',{name:'Второй',price:1200}],
+    ['item:c',{name:'Снят с продажи',price:300,end:Date.now()-1}]];
+  await run(signed('/rotation',{offers}));
+  const key=randomBytes(32), writer=randomBytes(32).toString('base64url');
+  const id=createHash('sha256').update(key).digest('base64url');
+  const write=async(revision,keys)=>{
+    const iv=randomBytes(12);
+    const cipher=createCipheriv('aes-256-gcm',key,iv);
+    cipher.setAAD(Buffer.from(String(revision)));
+    const payload=Buffer.concat([iv,cipher.update(JSON.stringify(keys)),cipher.final(),cipher.getAuthTag()]).toString('base64url');
+    const body=JSON.stringify({id,action:'write',writer,revision,payload});
+    const res=await run(new Request('https://worker.test/v1',{method:'POST',body,
+      headers:{'content-type':'application/json','content-length':String(body.length)}}));
+    assert.equal(res.status,200);
+  };
+  await write(1,['item:a']);
+  assert.equal(pending.length,0);
+  await run(update('/start s1_'+key.toString('base64url'),1));
+  await flush();
+  assert.match(messages[1],/Первый/);
+  const list=['item:a','item:b','item:c'];
+  await write(2,list);
+  await write(2,list);
+  assert.equal(pending.length,1);
+  await flush();
+  assert.match(messages[2],/Второй/);
+  assert.doesNotMatch(messages[2],/Первый|Снят с продажи/);
+  await run(signed('/rotation',{offers:offers.slice(0,2)}));
+  assert.equal(messages.length,3);
+  await run(update('/stop',2));
+  await write(3,['item:a']);
+  assert.equal(pending.length,0);
+  assert.match(messages.at(-1),/паузе/);
+});

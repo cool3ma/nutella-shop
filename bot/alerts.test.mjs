@@ -65,7 +65,7 @@ test('Telegram guides follow the connection state and distinguish command replie
   const user = {keys:[],active:{}};
   const intro = command(user,'/start');
   assert.match(intro,/«Подключить» → «Открыть бота»/);
-  assert.match(intro,/отвечаю сразу.*примерно раз в 15 минут/);
+  assert.match(intro,/отвечаю сразу.*сразу сверяю.*примерно раз в 15 минут/);
   assert.match(command(user,'/resume'),/не подключено/);
   user.link = 'connected';
   assert.match(command(user,'/start'),/Избранное подключено.*\nВ избранном пока пусто/);
