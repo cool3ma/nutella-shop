@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#162771">
-  <title>Nutella Shop · Пример витрины</title>
+  <title>NutellaShop</title>
   <meta name="description" content="Пробная версия Nutella Shop. Витрина магазина Fortnite и каталог предметов.">
   <meta property="og:title" content="Nutella Shop · Пробная версия">
   <meta property="og:description" content="Каталог и витрина в стиле Fortnite">
@@ -286,9 +286,9 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .reset svg { grid-row: span 2; width: 23px; height: 23px; color: var(--control-ink); }
 #countdown { color: var(--text); font: 800 18px/1.2 Manrope, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .035em; }
 svg { width: 18px; height: 18px; display: block; flex-shrink: 0; }
-.reload, .secondary, .more, .watch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--control-edge); background: var(--control-surface); padding: 9px 13px; min-height: 42px; border-radius: 6px; font-size: 13px; font-weight: 570; }
+.reload, .secondary, .watch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--control-edge); background: var(--control-surface); padding: 9px 13px; min-height: 42px; border-radius: 6px; font-size: 13px; font-weight: 570; }
 .reload { width: 44px; height: 44px; padding: 8px; color: #fae7ce; border-radius: 50%; background: #ffffff08; border-color: #ffdab83b; }
-.reload:hover, .secondary:hover, .more:hover, .watch:hover { background: var(--control-hover); border-color: #a1836a; }
+.reload:hover, .secondary:hover, .watch:hover { background: var(--control-hover); border-color: #a1836a; }
 .watch[data-emote-video] { background: var(--control-active); color: var(--control-active-text); border-color: #e5c7a6; }
 .watch[data-emote-video]:hover { background: #f9e9d3; }
 .watch[data-emote-video][aria-expanded="true"] { background: var(--control-surface); color: var(--control-ink); border-color: #a1836a; }
@@ -483,7 +483,6 @@ option { background: var(--control-surface); color: var(--text); }
 .price img { width: 16px; height: 16px; }
 .price del { color: #bdb1a5; font-size: .73em; font-weight: 550; margin-left: 2px; }
 .muted { color: var(--muted); font-weight: 500; font-size: 12px; }
-.more { display: flex; margin: 20px auto 0; min-height: 42px; }
 .empty { padding: 38px 18px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; }
 .empty h2 { font-size: 20px; margin: 0 0 7px; }
 .empty p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
@@ -3594,6 +3593,7 @@ function scheduleMarkup() {
   return `<section class="schedule"><h2>Разделы следующей ротации</h2><p>${esc(localDateFormat.format(Date.parse(rotation.startsAt)))} МСК · ${esc(shown)}</p></section>`;
 }
 
+let pageObserver;
 function render() {document.body.dataset.view=state.tab;
   const isShop = state.tab === 'shop';
   const isCatalog = state.tab === 'catalog';
@@ -3628,6 +3628,8 @@ function render() {document.body.dataset.view=state.tab;
   $('#types').scrollLeft = oldTypeScroll;
   const results = $('#results');
   prepareView();
+  pageObserver?.disconnect();
+  pageObserver = null;
   priceObserver.disconnect();
   state.rendered.clear();
   const working = isShop ? !state.shop && state.shopStatus === 'loading'
@@ -3669,23 +3671,52 @@ function render() {document.body.dataset.view=state.tab;
     return;
   }
   if(isShop && !inSearch()) {showFloor(filtered);return;}
-  const page = filtered.slice(0, state.limit);
+  const grouped = isShop && sort === 'default';
+  const sections = grouped ? [...groupItems(filtered, item => item.section)] : [];
   const count = isShop ? offersCount : itemsCount;
-  let markup = '';
-  if (isShop && sort === 'default') {
-    const shown = groupItems(page, item => item.section);
-    const totals = groupItems(filtered, item => item.section);
-    for (const [label, group] of shown) {
-      markup += `<section class="group"><div class="group-head"><h2>${esc(label)}</h2><span>${count(totals.get(label).length)}</span></div>${featuredGrid(group)}</section>`;
+  results.innerHTML = (schedule || '') + (grouped ? '' :
+    `<p class="result-count">${count(filtered.length)}</p><div class="grid"></div>`) + lookupText;
+  const container = grouped ? results : results.querySelector(':scope > .grid');
+  const end = document.createElement('div');
+  end.setAttribute('aria-hidden', 'true');
+  end.style.height = '1px';
+  results.append(end);
+  let offset = 0, sectionIndex = 0;
+
+  function appendPage(limit) {
+    const batch = document.createElement('template');
+    if (grouped) {
+      // Keep each shop section intact so the featured offer never moves on scroll.
+      let markup = '';
+      while (offset < limit && sectionIndex < sections.length) {
+        const [label, group] = sections[sectionIndex++];
+        markup += `<section class="group"><div class="group-head"><h2>${esc(label)}</h2><span>${count(group.length)}</span></div>${featuredGrid(group)}</section>`;
+        offset += group.length;
+      }
+      batch.innerHTML = markup;
+    } else {
+      const items = filtered.slice(offset, limit);
+      batch.innerHTML = items.map(card).join('');
+      offset += items.length;
     }
-  } else {
-    markup = `<p class="result-count">${count(filtered.length)}</p>${grid(page)}`;
+    const prices = batch.content.querySelectorAll('[data-card-price]');
+    container.insertBefore(batch.content, grouped ? end : null);
+    observeCardPrices(prices);
+    if (offset >= filtered.length) {
+      end.remove();
+      pageObserver = null;
+    } else {
+      pageObserver.observe(end);
+    }
   }
-  if (page.length < filtered.length) {
-    markup += `<button class="more" data-more>Показать ещё · ${number.format(page.length)} из ${number.format(filtered.length)} ${icon('down')}</button>`;
-  }
-  results.innerHTML = (schedule || '') + markup + lookupText;
-  observeCardPrices();
+
+  pageObserver = new IntersectionObserver((entries, observer) => {
+    if (observer !== pageObserver || !end.isConnected || !entries.some(e => e.isIntersecting)) return;
+    observer.unobserve(end);
+    state.limit = offset + PAGE;
+    appendPage(state.limit);
+  }, { rootMargin: '0px 0px 950px 0px' });
+  appendPage(state.limit);
 }
 
 function watchedPrice(item, archive) {
@@ -3863,8 +3894,7 @@ const priceObserver = new IntersectionObserver(entries => {
   }
 }, { rootMargin: '160px 0px' });
 
-function observeCardPrices() {
-  const slots = document.querySelectorAll('[data-card-price]');
+function observeCardPrices(slots = document.querySelectorAll('[data-card-price]')) {
   const smallSearch = slots.length <= 24 && $('#query').value.trim();
   for (const slot of slots) {
     const item = state.rendered.get(slot.dataset.cardPrice);
@@ -7489,11 +7519,6 @@ document.addEventListener('click', event => {
     }
     if (state.tab === 'catalog' && ['error','stale'].includes(state.catalogStatus)) loadCatalog(true);
     else loadShop();
-  } else if (button.hasAttribute('data-more')) {
-    const previousCount = $('#results').querySelectorAll('[data-open]').length;
-    state.limit += PAGE;
-    render();
-    $('#results').querySelectorAll('[data-open]')[previousCount]?.focus();
   } else if (button.hasAttribute('data-clear')) {
     $('#query').value = '';
     $('#sale').value = '';
