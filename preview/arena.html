@@ -1576,7 +1576,6 @@ body .top .top-inner{width:92%;max-width:none;margin:auto;display:flex;align-ite
 [data-theme=ice] #shelf .tile:after{background:linear-gradient(transparent 48%,#412f5fbf 91%)}
 #shelf .w2{grid-column:span 2}#shelf .w3{grid-column:span 3}#shelf .w4{grid-column:span 4}
 #shelf .tile:hover,#shelf .tile:focus-visible{outline:calc(var(--tile)*.018) solid white;outline-offset:3px;z-index:4}
-#shelf .tile:hover img{scale:1.045}
 #shelf .t-art{inset:-15% 0 0;position:absolute;overflow:hidden;border-radius:inherit;pointer-events:none}
 .t-art img{width:100%;height:82%;position:absolute;top:3%;left:0;object-fit:contain;filter:drop-shadow(0 6px 6px #0002);transition:scale .22s;transform-origin:center 25%}
 .skin .t-art img,.pack .t-art img{height:auto;object-fit:initial;max-width:none;top:0;width:205%;left:-52.5%}
@@ -1746,6 +1745,134 @@ body .top .top-inner{height:13dvh}
 .wrap .types button{font-size:14px}
 #floor .tile:hover{outline:none}
 }
+/* Match the shop type scale in the archive and filter strip. */
+.top .tabs button [data-icon]{display:inline-flex}
+.top .tabs button [data-icon] svg{width:1.04em;height:1.04em;stroke-width:2.5}
+.top .tabs button[aria-current] svg{stroke-width:2.8;color:inherit}
+.wrap .page-title,#floor #collection{font-family:var(--heavy);font-weight:900;letter-spacing:-.02em;transform:skew(-12deg) scaleX(1.09);transform-origin:left center}
+.wrap .page-title{width:fit-content}
+.wrap :is(.field-caption,.result-count,.motion-setting){font:900 11px/1.2 var(--heavy);text-transform:uppercase;letter-spacing:.025em}
+.wrap .controls .field-caption{font-size:10px;color:#a8cdff}
+.wrap .controls :is(#query,select){font:740 15px/1.15 var(--ui);letter-spacing:-.012em}
+.wrap .controls #query{font-size:16px}
+.wrap .controls :is(.search,.select){background:#0616459c;border-color:#a6ceff40}
+.wrap .controls .field-icon svg{stroke-width:2.5}
+.wrap .controls .search:focus-within,.wrap .controls .select:focus-within{border-color:white;box-shadow:0 0 0 2px #fff5}
+.wrap .controls .field-icon{color:#f1f8ff}
+.wrap .category-row{margin-top:8px;gap:14px}
+.type-strip{min-width:0;flex:1;position:relative;--left-fade:0px;--right-fade:0px}
+.type-strip.has-next{--right-fade:55px}
+.type-strip.has-prev{--left-fade:55px}
+.wrap #types{display:flex;width:100%;gap:clamp(17px,1.55vw,31px);padding:0;scrollbar-width:none;mask-image:linear-gradient(to right,transparent 0,black var(--left-fade),black calc(100% - var(--right-fade)),transparent 100%)}
+#types::-webkit-scrollbar{display:none}
+.wrap #types button,.wrap .slide-types{display:inline-flex;align-items:center;justify-content:center;gap:.46em;border:0;color:#d4e5ff}
+.wrap #types button{font:900 clamp(12px,.92vw,16px)/1 var(--heavy);letter-spacing:0;text-transform:uppercase;min-height:51px;position:relative;padding:0;text-shadow:0 2px 6px #05103437}
+.wrap #types button:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:currentColor;transform:scaleX(0);border-radius:8px}
+.wrap #types button[aria-pressed=true]{color:#fff44e}
+.wrap #types button[aria-pressed=true]:after{transform:scaleX(1)}
+#types button svg{width:1.38em;height:1.38em;stroke-width:2.35;flex-shrink:0}
+.slide-types{position:absolute;top:50%;margin-top:-17px;z-index:1;width:34px;height:34px;cursor:pointer;background:#0a1c56cf;border-radius:9px;padding:0}
+.slide-types svg{width:20px;height:20px;stroke-width:3;rotate:-90deg}
+.slide-types[data-slide="-1"]{left:0}
+.slide-types[data-slide="-1"] svg{rotate:90deg}
+.slide-types[data-slide="1"]{right:0}
+.wrap .motion-setting{padding:0}
+.wrap .card:not(.wide) .card-body{height:calc((100cqw - (var(--n) - 1)*13px) / var(--n) * 1.36);min-height:235px}
+.wrap .card .card-info{padding:0 12px 12px;gap:5px}
+.wrap .card .item-name,#shelf .caption b{font:740 1em/1.17 var(--ui);letter-spacing:-.012em}
+.wrap .card .item-name{font-size:clamp(16px,1.22vw,22px);-webkit-line-clamp:2}
+.wrap .card .price:has(>img)>span,.wrap .card .price{font:740 clamp(15px,1.05vw,19px)/1.12 var(--ui);letter-spacing:0}
+.wrap .card .price img{width:1.06em;height:1.06em;filter:grayscale(1) brightness(1.25)}
+.wrap .card .card-price{min-height:20px;gap:4px}
+.wrap .card .card-info .muted{font:540 11px/1.23 var(--ui);color:#cee1ff}
+.wrap .card .card-price:has(.on-sale){display:contents}
+.wrap .card .card-info .on-sale{order:-1;align-self:flex-start;border-radius:20px;background:#fff32a;color:#0b1532;font:italic 900 clamp(9px,.68vw,12px)/1 var(--heavy);padding:.43em .72em;text-shadow:none;text-transform:uppercase}
+.wrap .card .art:after{background:linear-gradient(0deg,#071844 0%,#091d59b5 25%,transparent 56%)}
+.wrap .card .art img:not(.album){mask-image:linear-gradient(black 74%,transparent);transform-origin:50% 20%}
+.wrap .card.archive .art img:not(.album){height:83%;top:0;object-position:center top}
+.wrap .card .turn-badge{font:900 10px/1 var(--heavy);text-transform:uppercase;border-radius:7px;gap:4px}
+.wrap .card .saved-button{bottom:1px}
+.wrap .card .saved-button svg{width:18px;height:18px}
+@media(max-width:1000px){
+  .top .tabs button{font-size:13px;gap:5px}
+  .wrap .category-row{gap:8px}
+}
+@media(max-width:850px){
+  .top .tabs button,.top .tabs button:hover{font-size:clamp(10px,2.9vw,16px);gap:.4em}
+  .wrap .card .item-name{font-size:15px}
+  .wrap .card .card-info{padding:0 10px 12px}
+  .wrap #types button{min-height:46px}
+  .wrap .controls .field-caption{font-size:9px}
+  .wrap .controls select{font-size:13px}
+}
+@media(max-width:370px){.top .tabs button,.top .tabs button:hover{padding-inline:.38em}}
+/* Use the shop switch even on PCs with Windows animation effects disabled. */
+.top .tabs button [data-icon]{align-items:center}
+.wrap #types{mask-image:linear-gradient(to right,transparent max(0px,calc(var(--left-fade) - 19px)),black var(--left-fade),black calc(100% - var(--right-fade)),transparent min(100%,calc(100% - var(--right-fade) + 19px)))}
+html.card-motion-on{--ease-out:cubic-bezier(.18,.78,.28,1)}
+.card-motion-on :is(button:not(.tile,.card-body,[data-jump]),.search,.select,#preferences summary){
+  transition:background-color .19s,color .18s,box-shadow .22s,border-color .2s,translate .22s var(--ease-out),scale .21s var(--ease-out)!important;
+}
+.card-motion-on :is(button [data-icon],button svg,.brand-jar,#dots button:before,.motion-setting input:after,#types button:after){
+  transition:translate .24s var(--ease-out),scale .25s var(--ease-out),rotate .34s var(--ease-out),transform .23s var(--ease-out),fill .16s!important;
+}
+.card-motion-on #links button{transition:background .16s,padding-left .18s!important}
+.card-motion-on :is(.card .art img,#shelf .t-art img){
+  transition:transform .39s var(--ease-out),translate .34s var(--ease-out),scale .4s var(--ease-out),opacity .2s!important;
+}
+.card-motion-on :is(.card,#shelf .tile){transition:box-shadow .23s,outline-color .24s,scale .19s var(--ease-out)!important}
+.card-motion-on :is(.card .art,#shelf .t-art):before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 50% 40%,#ecffffa3 0%,#81daff4a 42%,transparent 72%);
+  transition:opacity .31s,translate .32s var(--ease-out)!important;
+}
+.card-motion-on #shelf .t-art:before{top:14%;border-radius:inherit}
+.card-motion-on #stand img{animation:stand-in .38s var(--ease-out) both!important}
+.card-motion-on #stand.gear img{animation:stand-in .38s var(--ease-out) both,hover-item 3s ease-in-out .38s infinite!important}
+@keyframes stand-in{from{opacity:.3;translate:0 12px;scale:.925}to{opacity:1;translate:0 0;scale:1}}
+@keyframes hover-item{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6%)}}
+.card-motion-on #stand.figure img{transform-origin:50% 92%;transition:transform .45s var(--ease-out)!important}
+.card-motion-on #stand:before{content:"";position:absolute;inset:4% -13%;background:radial-gradient(ellipse,#efffff78,transparent 68%);opacity:0;transition:opacity .45s!important}
+.card-motion-on #drawer:not([hidden]),.card-motion-on #detail[open]{animation:detail-in .21s var(--ease-out)!important}
+.card-motion-on #detail .contents img{transition:scale .27s var(--ease-out)!important}
+@media(any-hover:hover) and (any-pointer:fine){
+  .card-motion-on :is(.top button,.slide-types,#actions button,#pager button,#return,.more,.secondary,.turn-badge,.saved-button,.close):hover:not(:disabled){translate:0 -2px}
+  .card-motion-on :is(.tabs button,#types button):hover svg{scale:1.16;translate:0 -1px}
+  .card-motion-on #types button:hover{color:white}
+  .card-motion-on #types button:not([aria-pressed=true]):hover:after{transform:scaleX(.45);opacity:.6}
+  .card-motion-on .brand:hover .brand-jar{rotate:18deg}
+  .card-motion-on #reload:hover svg{rotate:135deg}
+  .card-motion-on #find:hover svg,.card-motion-on .saved-button:hover svg,.card-motion-on #pin:hover svg{scale:1.17}
+  .card-motion-on #close:hover svg{rotate:90deg}
+  .card-motion-on #links button:hover{padding-left:19px!important}
+  .card-motion-on #detail .contents button:hover img{scale:1.11}
+  .card-motion-on .slide-types:hover,.card-motion-on .wrap .turn-badge:hover{background:#e8f4ff;color:#081b50}
+  .card-motion-on :is(.search,.select):hover{background-color:#0a245ad6;border-color:#96d8ff99}
+  .card-motion-on :is(#next,[data-slide="1"]):hover:not(:disabled) svg{translate:3px 0}
+  .card-motion-on :is(#prev,[data-slide="-1"]):hover:not(:disabled) svg{translate:-3px 0}
+  .card-motion-on .wrap .card:hover,.card-motion-on #floor .tile:hover{box-shadow:0 8px 26px #03194a59,0 0 16px #dbffff66}
+  .card-motion-on .card:hover .art:before,.card-motion-on #shelf .tile:hover .t-art:before{opacity:1;translate:var(--drift-x,0) var(--drift-y,0)}
+  .card-motion-on .card:hover .art img,.card-motion-on #shelf .tile:hover img{
+    translate:var(--drift-x,0) var(--drift-y,0);scale:1.085;transform:none;
+  }
+  .card-motion-on #shelf :is(.skin,.pack):hover img,.card-motion-on .card.archive:hover .art img{
+    transform-origin:50% 10%;scale:1.065;
+  }
+  .card-motion-on #floor:has(.tile:hover) #stand:before{opacity:1}
+  .card-motion-on #floor:has(.tile:hover) #stand.figure img{transform:scale(1.035)}
+}
+.card-motion-on button:active:not(:disabled):not(.card-body):not([data-jump]){scale:.95;transition-duration:.075s!important}
+.card-motion-on .card-body[data-pressed] .art img,.card-motion-on #shelf .tile:active img{scale:.94;transform:none;transition-duration:.08s!important}
+html:not(.card-motion-on) :is(.top,#floor,.wrap,#detail) :is(button,svg,img,button:before,button:after){transition:none!important}
+@media(max-width:820px){
+  body .top #preferences{display:block!important;position:relative}
+  .top #preferences summary{display:grid;place-items:center;color:white;width:30px;height:36px}
+  .top #preferences summary svg{display:block}
+  .top #preferences .motion-setting{right:0;background:#0b2056;border-color:#678bd4;white-space:nowrap;color:white}
+  .top .shop-clock{gap:1px}
+}
+@media(max-width:375px){.top #reset{display:none!important}}
+
 </style></head>
 <body>
   <div id="intro" hidden role="status">
@@ -1908,7 +2035,11 @@ body .top .top-inner{height:13dvh}
         </label>
       </div>
       <div class="category-row">
-        <div id="types" class="types" aria-label="Тип предмета"></div>
+        <div class="type-strip">
+          <button type="button" class="slide-types" data-slide="-1" aria-label="Предыдущие категории" data-icon="down" hidden></button>
+          <div id="types" class="types" aria-label="Тип предмета"></div>
+          <button type="button" class="slide-types" data-slide="1" aria-label="Следующие категории" data-icon="down" hidden></button>
+        </div>
         <label class="motion-setting" title="Анимация карточек и фона"><span>Анимация</span><input id="card-motion" type="checkbox" role="switch" aria-label="Анимация карточек и фона" checked></label>
       </div>
     </section>
@@ -2371,6 +2502,59 @@ function write(key, data) {
   catch { return false; }
 }
 
+const typePaths = {
+  outfit:'M8 3 3 6l-2 6 5 1 1-3v11h10V10l1 3 5-1-2-6-5-3a4 4 0 0 1-8 0Z',
+  bundle:'M3 9h18v12H3zM2 5h20v4H2zM12 5v16M12 5C5 6 6 0 9 2l3 3 3-3c3-2 4 4-3 3',
+  emote:'M13 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3 12l4-4 5 2 5-2 3-5M12 10l-2 5-5 6m5-6 7 1 1 5',
+  pickaxe:'m3 20 11-11 2 2L5 22zM6 3q12-1 15 15l-6-8-4-4zM15 6l3-3 2 2-3 3',
+  backpack:'M9 5V2h6v3m-9 5a6 5 0 0 1 12 0v11H6zM6 12H3v7h3m12-7h3v7h-3M9 19v-5h6v5M10 9h4',
+  glider:'M2 12a10 8 0 0 1 20 0l-5-2-5 2-5-2zM7 10q5-12 10 0M3 12l6 8m12-8-6 8M9 19h6',
+  wrap:'M4 3h14v8H4zM18 7h3v7H11v3m-1 0h2v5h-2zM8 4l-3 6m8-6-3 6',
+  shoe:'M3 9l2-4 6 1 1 4 7 4q3 1 3 5H3zM3 16h18m-9-6-2 2m5 0-2 2',
+  sidekick:'M6 18q0-2 4-6 2-2 4 0 4 4 4 6t-3 2q-3-1-6 0t-3-2ZM4 8a1.5 2 0 1 1 0 4 1.5 2 0 1 1 0-4M9 3a1.5 2 0 1 1 0 4 1.5 2 0 1 1 0-4M15 3a1.5 2 0 1 1 0 4 1.5 2 0 1 1 0-4M20 8a1.5 2 0 1 1 0 4 1.5 2 0 1 1 0-4',
+  track:'M9 18V5l11-2v13M9 9l11-2M9 18a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 16a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',
+  instrument:'M13 9q-5-3-6 2-7 2-3 8t9-2q5-1 2-6L22 4l-2-2zM9 14l1 1',
+  car:'M3 11l3-6h12l3 6v7H3zM3 11h18M5 18v2m14-2v2M6 14h2m8 0h2',
+  lego:'M3 7h18v13H3zm2 0V4h4v3m6 0V4h4v3M3 13h18m-9-6v6m4 0v7M8 13v7',
+  petcarrier:'M9 6V3h6v3M2 20 5 6h14l3 14ZM8 12v4m4-4v4m4-4v4',
+  emoji:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M8 14q4 5 8 0M9 8v1m6-1v1',
+  contrail:'m3 20 5-5m3 5 3-3M3 12l3-3m7-3 2-4 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3z',
+  loadingscreen:'M2 4h20v16H2ZM3 17l6-6 5 5 3-3 5 5M15 8h1',
+  spray:'M6 10h12v11H6zM6 10l3-4h6l3 4M11 5V2h3M3 2h2m-3 4h2',
+  toy:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M5 5q9 7 0 14m14 0q-9-7 0-14M2 12h20',
+  aura:'M10 3q1 8 8 10-7 1-8 9-1-8-8-9 7-2 8-10Zm9-1v6m-3-3h6',
+  banner:'M5 22V3h15l-4 5 4 5H5',
+  bean:'M4 12a8 9 0 0 1 16 0v9h-5l-3-3-3 3H4ZM9 8v3m6-3v3'
+};
+function typeIcon(key) {
+  if (!key) return icon('catalog');
+  const path = typePaths[key] || typePaths[{pet:'sidekick',music:'track'}[key]];
+  return path ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"></path></svg>' : icon('box');
+}
+function initTypeStrip() {
+  const strip = $('#types');
+  const arrows = [...document.querySelectorAll('.slide-types')];
+  const behavior = () => $('#card-motion').checked ? 'smooth' : 'instant';
+  function update() {
+    const max = strip.scrollWidth - strip.clientWidth;
+    arrows[0].hidden = strip.scrollLeft < 2;
+    arrows[1].hidden = strip.scrollLeft >= max - 2;
+    strip.parentElement.classList.toggle('has-prev',!arrows[0].hidden);
+    strip.parentElement.classList.toggle('has-next',!arrows[1].hidden);
+  }
+  for (const button of arrows) button.onclick = () => strip.scrollBy({
+    left: Number(button.dataset.slide) * strip.clientWidth * .72, behavior:behavior()
+  });
+  strip.addEventListener('scroll',update,{passive:true});
+  strip.addEventListener('focusin',event=>{
+    const box=strip.getBoundingClientRect(), item=event.target.getBoundingClientRect();
+    if(item.left<box.left+44||item.right>box.right-44)
+      strip.scrollBy({left:(item.left+item.right-box.left-box.right)/2,behavior:behavior()});
+  });
+  new ResizeObserver(update).observe(strip);
+  new MutationObserver(update).observe(strip,{childList:true});
+  document.fonts.ready.then(update);
+}
 function initCardMotion() {
   const control = $('#card-motion');
   const preferences = $('#preferences');
@@ -2931,7 +3115,7 @@ function switchTab(tab) {
     history.replaceState(null,'','#'+hash);
   }
   if (state.tab !== tab) {
-    if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    if ($('#card-motion').checked) {
       $('#assortment').animate?.([{ opacity: .55 }, { opacity: 1 }], { duration: 180 });
     }
     state.tab = tab;
@@ -3014,7 +3198,7 @@ function cardPriceMarkup(item, offer) {
   const price = itemPrice(item, offer);
   if (price) {
     const label = priceCaption(price);
-    return (label ? `<span class="muted">${esc(label)}</span>` : '') + priceTag(price);
+    return (label ? `<span class="muted${price.kind === 'current' ? ' on-sale' : ''}">${esc(label)}</span>` : '') + priceTag(price);
   }
   if (includedOffers(item).length) return '<span class="muted">В составе предложения</span>';
   if (canLookUpCard(item) && !state.catalogPrices.get(item.key)?.done) {
@@ -3410,7 +3594,7 @@ function render() {document.body.dataset.view=state.tab;
   $('#types').hidden = eathem || !items.length;
   if (state.type && !typeSet.has(state.type)) state.type = '';
   const typeOptions = [['', 'Все типы'], ...Object.entries(types).filter(([key]) => typeSet.has(key))];
-  const typeMarkup = typeOptions.map(([key, label]) => `<button data-type="${key}" aria-pressed="${key === selectedType(query)}">${label}</button>`).join('');
+  const typeMarkup = typeOptions.map(([key, label]) => `<button data-type="${key}" aria-pressed="${key === selectedType(query)}">${typeIcon(key)}${label}</button>`).join('');
   if ($('#types').innerHTML !== typeMarkup) $('#types').innerHTML = typeMarkup;
   $('#types').scrollLeft = oldTypeScroll;
   if (isShop) {
@@ -7432,14 +7616,34 @@ function prepareView(){
 function poster(item){
  return httpsUrl(item.cardRender)||httpsUrl(item.image);
 }
+let pendingArt=null;
 function previewItem(item){
  if(!item)return;
  selectedRef=item.ref;
- let s=poster(item),a=stand.querySelector('img');
- if(a?.getAttribute('src')!==s){
- const img=new Image();img.alt=item.name;img.src=s;img.dataset.fallback=imageUrl(item.image);
- stand.className=item.type==='outfit'?'figure':'gear';
- stand.replaceChildren(img);
+ const s=poster(item),a=stand.querySelector('img');
+ pendingArt=null;
+ if(a?.dataset.poster!==s){
+   const img=new Image();
+   pendingArt=img;
+   img.alt=item.name;
+   img.dataset.poster=s;
+   img.onload=()=>{
+     if(pendingArt!==img)return;
+     pendingArt=null;
+     stand.className=item.type==='outfit'?'figure':'gear';
+     stand.replaceChildren(img);
+   };
+   img.onerror=()=>{
+     if(pendingArt!==img)return;
+     const fallback=imageUrl(item.image);
+     if(fallback && img.src!==fallback && !img.dataset.retried){
+       img.dataset.retried='1';img.hidden=false;img.src=fallback;
+     }else{
+       pendingArt=null;
+       stand.replaceChildren();
+     }
+   };
+   img.src=s;
  }
  const save=state.saved.has(item.key);
  $('#inspect').innerHTML=icon('catalog')+'Подробнее';
@@ -7519,6 +7723,22 @@ floor.addEventListener('click',e=>{
 })
 document.addEventListener('click',e=>{if(e.target.closest('[data-tab]')){drawer(false);if(searching&&e.target.closest('[data-tab=shop]'))searchMode(false);searching=false}},true)
 function selectTile(e){let btn=e.target.closest('.tile');if(btn&&selectedRef!==btn.dataset.open)previewItem(state.rendered.get(btn.dataset.open))}
+// Only the artwork follows the cursor. Text, prices and hit targets stay fixed.
+let pointerFrame=0, pointerTile, pointerX, pointerY;
+document.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'||!$('#card-motion').checked)return;
+  pointerTile=event.target.closest('.tile,.card');
+  pointerX=event.clientX; pointerY=event.clientY;
+  if(!pointerTile||pointerFrame)return;
+  pointerFrame=requestAnimationFrame(()=>{
+    pointerFrame=0;
+    const tile=pointerTile;
+    if(!tile?.matches(':hover'))return;
+    const r=tile.getBoundingClientRect();
+    tile.style.setProperty('--drift-x',((pointerX-r.left)/r.width-.5)*Math.min(14,r.width*.055)+'px');
+    tile.style.setProperty('--drift-y',((pointerY-r.top)/r.height-.5)*6+'px');
+  });
+},{passive:true});
 shelf.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')selectTile(e)});shelf.addEventListener('focusin',selectTile)
 window.addEventListener('wheel',e=>{
  if(matchMedia("(max-width:850px),(orientation:portrait)").matches||floor.hidden||$('#detail').open||!$('#drawer').hidden||e.ctrlKey||Math.abs(e.deltaY)<9)return;
@@ -7537,6 +7757,7 @@ shelf.addEventListener('touchend',e=>{let dx=touchStart-e.changedTouches[0].clie
 state.shopStatus=state.shop.day===isoDay(Date.now())?"live":"stale";indexShop();
 render();
 initCardMotion();
+initTypeStrip();
 function routePreview(){
   const hash=location.hash;
   if(hash==='#saved')return switchTab('saved');
