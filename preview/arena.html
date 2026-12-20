@@ -444,7 +444,6 @@ option { background: var(--control-surface); color: var(--text); }
   transition: transform var(--card-motion-duration, 210ms) ease-out !important;
 }
 @media (any-hover: hover) and (any-pointer: fine) {
-  .card-motion-on .card:hover .art img { transform: translateY(-2px) scale(1.065); }
 }
 @media (any-pointer: coarse) {
   .card-motion-on .card-body[data-pressed] .art img { transform: scale(.965); --card-motion-duration: 65ms; }
@@ -608,11 +607,9 @@ summary { cursor: pointer; color: var(--accent); }
 
 @media (prefers-reduced-motion: no-preference) {
   .tabs button::before, .hero-link::before, .types button, .reload, .secondary, .watch, .query-clear, .select { transition: background-color .16s, color .16s, border-color .16s; }
-  .tabs [aria-current] svg { animation: tab-icon-in .22s ease-out; }
   dialog[open]:not(.detail-fallback) { animation: detail-in .18s ease-out; }
   .toast:not([hidden]) { animation: toast-in .18s ease-out; }
   .card .saved-button:active { transform: scale(.93); }
-  @keyframes tab-icon-in { from { transform: translateY(2px); opacity: .5; } }
   @keyframes detail-in { from { opacity: 0; transform: translateY(8px); } }
   @keyframes toast-in { from { opacity: 0; translate: 0 5px; } }
 }
@@ -620,7 +617,7 @@ summary { cursor: pointer; color: var(--accent); }
   .controls { margin: 14px 0 19px; }
   .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toolbar .search { grid-column: 1 / -1; min-width: 0; }
-  .toolbar #section-field[hidden] + #sale-field[hidden] + label { grid-column: 1 / -1; }
+  .toolbar #sale-field[hidden] + label { grid-column: 1 / -1; }
   .toolbar .select { min-width: 0; }
   .types button { min-height: 42px; }
 }
@@ -1591,18 +1588,12 @@ body .top .top-inner{width:92%;max-width:none;margin:auto;display:flex;align-ite
 .caption em{display:inline-block;background:white;color:#0a1028;text-shadow:none;text-transform:uppercase;font:italic 900 .58em/1.1 var(--heavy);border-radius:1.3em;padding:.35em .62em;margin-bottom:.5em}
 .caption em.new{background:#fff600}
 #shelf i{position:absolute;right:.37em;bottom:.14em;z-index:3;font:900 1.24em/1 var(--heavy);transform:skew(-12deg)}
-#floor #browse,#floor #dots{position:absolute;left:4.15vw;width:3.6vw;border-radius:.78vw;}
-#floor #browse{top:calc(var(--top) + .55dvh);height:4.6dvh;background:#ffffffc9;color:#0a1525}
-#floor #dots{top:calc(var(--top) + 7dvh);bottom:8.1dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:#050d21a6;overflow:auto;scrollbar-width:thin;padding:.35vw 0}
-#floor #dots button{flex:1;min-height:10px;width:100%;font-size:0}
-#dots button:before{content:'';width:.55vw;aspect-ratio:1;border-radius:50%;background:#fff6}
-#dots button[aria-current]:before,#dots button:hover:before{background:white;scale:1.56}
 #stand{position:absolute;top:14dvh;left:65.9vw;width:28vw;height:69dvh;pointer-events:none;display:grid;place-items:center}
 #stand img{position:absolute;width:135%;height:100%;max-width:none;object-fit:contain;filter:drop-shadow(0 10px 19px #06143530)}
 #stand.figure img{width:80dvh;height:72dvh}
 #stand.gear img{width:99%}
-.card-motion-on #stand img{animation:appear .24s ease-out}
-@keyframes appear{from{opacity:.25;translate:0 6px;scale:.98}}
+
+
 #floor #actions,#floor #pager{position:absolute;bottom:2.8dvh;right:4.15vw;display:flex;align-items:center;gap:.8vw}
 #floor #pager{right:auto;left:var(--left)}
 #floor #actions button,#floor #pager button,#return{background:#ffffff98;color:#071737;font-size:clamp(13px,1vw,24px);text-shadow:none;padding:.73em 1.12em;min-height:0;gap:.5em;backdrop-filter:blur(15px)}
@@ -1611,12 +1602,6 @@ body .top .top-inner{width:92%;max-width:none;margin:auto;display:flex;align-ite
 #pager #prev svg{rotate:90deg}#pager #next svg{rotate:-90deg}
 #position{font-weight:bold;font-variant-numeric:tabular-nums}
 #pin[aria-pressed=true] svg{fill:#ff394c;color:#ff394c}
-#drawer{position:absolute;top:var(--top);left:8.4vw;background:#091538ef;width:min(410px,80vw);border-radius:20px;box-shadow:0 20px 70px #08093377;backdrop-filter:blur(24px);z-index:20;overflow:hidden}
-#drawer>div:first-child{display:flex;justify-content:space-between;font:900 19px var(--heavy);text-transform:uppercase;padding:18px 22px}
-#links{max-height:62dvh;overflow:auto;padding:0 10px 12px}
-#floor #links button{font:650 16px var(--ui);text-align:left;text-transform:none;justify-content:flex-start;padding:12px;width:100%}
-#links button:hover,#links button[aria-current]{background:#ffffff31!important}
-
 #shelf .price:has(>img)>span,#shelf .price:has(>img)>del{font:inherit!important;letter-spacing:0}
 #shelf .tile,.caption b{letter-spacing:-.012em}
 #shelf .caption{bottom:.49em}
@@ -1626,12 +1611,13 @@ body .top .top-inner{width:92%;max-width:none;margin:auto;display:flex;align-ite
 #shelf .t-art{inset:-16% 0 0}
 #shelf .w4.pack .t-art img{top:-13%}
 #shelf .w3.pack .t-art img{top:-15%}
+.top .tabs button [data-icon]{align-items:center}
 .top .tabs button,#floor button{letter-spacing:0}
 #floor #collection{letter-spacing:-.02em;transform:skew(-12deg) scaleX(1.09);padding-left:.03em}
 #shelf .tile .price img{filter:grayscale(1) brightness(1.25)}
 #position{color:white;text-shadow:0 2px 6px #0005}
-#floor #dots button{position:relative}
-#floor #dots button:hover:after{content:attr(title);position:fixed;left:8.5vw;z-index:6;background:#0a1336;border-radius:8px;font:650 15px var(--ui);white-space:nowrap;padding:9px 16px}
+
+
 #return{margin:0 0 0 4vw}
 .wrap{--tile:min(13.45vw,23.5dvh);max-width:1800px;width:92%}
 .wrap .page-title{font-size:clamp(29px,2.4vw,47px);height:auto;padding:0 .2em .15em 0;letter-spacing:-.02em}
@@ -1671,7 +1657,7 @@ body .top .top-inner{width:92%;max-width:none;margin:auto;display:flex;align-ite
 #detail .art:not(.detail-top .art){background:linear-gradient(130deg,#2870ce,#00aabc)}
 @media (min-width:851px) and (max-aspect-ratio: 1.5){
  #floor{--tile:14.25vw;--left:8.2vw;--top:19dvh}
- #floor #browse,#floor #dots{left:2.1vw;width:4.5vw}
+
  #stand{width:26vw;left:68vw}
  #stand.figure img{height:min(68dvh,46vw);width:64vw}
  #sky{object-fit:cover}
@@ -1679,7 +1665,7 @@ body .top .top-inner{width:92%;max-width:none;margin:auto;display:flex;align-ite
 @media(min-width:851px) and (min-aspect-ratio:2/1){
  #floor{--left:14vw}
  #stand{left:60vw}
- #floor #dots,#floor #browse{left:8vw}
+
 }
 @media(max-width:850px),(orientation:portrait){
  body.showroom{overflow-x:hidden;overflow-y:auto}
@@ -1697,17 +1683,17 @@ body .top .top-inner{width:92%;max-width:none;margin:auto;display:flex;align-ite
  .top #find{order:1}
  #sky{object-fit:cover;object-position:55% center}
  #floor{position:relative;inset:auto;--tile:44.5vw;--gap:3vw;padding:26px 0 80px}
- #stand,#floor #dots,#floor #actions{display:none}
+ #stand,#floor #actions{display:none}
  #aisle{position:static;width:92%;margin:auto}
  #floor #collection{font-size:clamp(18px,5.6vw,32px);max-width:77%;height:auto;line-height:1.55;margin-left:14%;padding-left:3px}
- #floor #browse{top:26px;left:4%;height:clamp(34px,8.5vw,47px);width:10%;border-radius:10px}
+
  #shelf{grid-template-columns:repeat(2,1fr);margin-top:10vw;row-gap:9vw}
  #shelf .tile{font-size:clamp(14px,3.9vw,24px)}
  #shelf .w3,#shelf .w4{grid-column:span 2}
  #shelf :is(.w3,.w4).pack .t-art img{width:100%;left:0;top:3%}
  #floor #pager{position:fixed;bottom:0;left:0;width:100%;justify-content:center;gap:20px;z-index:7;background:#08123ebd;backdrop-filter:blur(16px);padding:10px 0 max(env(safe-area-inset-bottom),10px)}
  #floor #pager button{width:24%;min-height:42px}
- #drawer{position:fixed;top:16vh;left:4%;width:92%}
+
  #return{margin-top:15px}
  .wrap .page-head{margin-top:22px}
  #detail .detail-info h2{font-size:22px}
@@ -1731,7 +1717,7 @@ body.showroom #detail .contents button:hover{background:#ffffff25}
 body.showroom #detail .contents .art{background:linear-gradient(120deg,var(--light,#268cff),var(--mid,#154070))}
 body.showroom #detail :is(h3 small,.detail-info p,.item-type,.contents small,summary){color:var(--tint,#d5ebff)}
 body.showroom #detail .detail-top .art img{padding-right:10px}
-#floor #dots{z-index:5}
+
 #floor #actions button:hover{background:white}
 #shelf .tile:focus:not(:focus-visible){outline:none}
 #floor .tile:hover{outline:3px solid white;outline-offset:3px}
@@ -1806,73 +1792,128 @@ body .top .top-inner{height:13dvh}
   .wrap .controls select{font-size:13px}
 }
 @media(max-width:370px){.top .tabs button,.top .tabs button:hover{padding-inline:.38em}}
-/* Use the shop switch even on PCs with Windows animation effects disabled. */
-.top .tabs button [data-icon]{align-items:center}
-.wrap #types{mask-image:linear-gradient(to right,transparent max(0px,calc(var(--left-fade) - 19px)),black var(--left-fade),black calc(100% - var(--right-fade)),transparent min(100%,calc(100% - var(--right-fade) + 19px)))}
-html.card-motion-on{--ease-out:cubic-bezier(.18,.78,.28,1)}
-.card-motion-on :is(button:not(.tile,.card-body,[data-jump]),.search,.select,#preferences summary){
-  transition:background-color .19s,color .18s,box-shadow .22s,border-color .2s,translate .22s var(--ease-out),scale .21s var(--ease-out)!important;
-}
-.card-motion-on :is(button [data-icon],button svg,.brand-jar,#dots button:before,.motion-setting input:after,#types button:after){
-  transition:translate .24s var(--ease-out),scale .25s var(--ease-out),rotate .34s var(--ease-out),transform .23s var(--ease-out),fill .16s!important;
-}
-.card-motion-on #links button{transition:background .16s,padding-left .18s!important}
-.card-motion-on :is(.card .art img,#shelf .t-art img){
-  transition:transform .39s var(--ease-out),translate .34s var(--ease-out),scale .4s var(--ease-out),opacity .2s!important;
-}
-.card-motion-on :is(.card,#shelf .tile){transition:box-shadow .23s,outline-color .24s,scale .19s var(--ease-out)!important}
-.card-motion-on :is(.card .art,#shelf .t-art):before{
-  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
-  background:radial-gradient(ellipse at 50% 40%,#ecffffa3 0%,#81daff4a 42%,transparent 72%);
-  transition:opacity .31s,translate .32s var(--ease-out)!important;
-}
-.card-motion-on #shelf .t-art:before{top:14%;border-radius:inherit}
-.card-motion-on #stand img{animation:stand-in .38s var(--ease-out) both!important}
-.card-motion-on #stand.gear img{animation:stand-in .38s var(--ease-out) both,hover-item 3s ease-in-out .38s infinite!important}
-@keyframes stand-in{from{opacity:.3;translate:0 12px;scale:.925}to{opacity:1;translate:0 0;scale:1}}
-@keyframes hover-item{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6%)}}
-.card-motion-on #stand.figure img{transform-origin:50% 92%;transition:transform .45s var(--ease-out)!important}
-.card-motion-on #stand:before{content:"";position:absolute;inset:4% -13%;background:radial-gradient(ellipse,#efffff78,transparent 68%);opacity:0;transition:opacity .45s!important}
-.card-motion-on #drawer:not([hidden]),.card-motion-on #detail[open]{animation:detail-in .21s var(--ease-out)!important}
-.card-motion-on #detail .contents img{transition:scale .27s var(--ease-out)!important}
+/* Motion is limited to preview changes, item art and the control's colour. */
+.card-motion-on #stand img{animation:swap-art .16s ease-out both!important}
+@keyframes swap-art{from{opacity:.5}to{opacity:1}}
+.card-motion-on :is(.tabs button,.slide-types,#types button,#actions button,#pager button,#shop-types button,.saved-button,.secondary,.turn-badge,.select,.search){transition:background-color .13s,color .13s,border-color .13s!important}
+.card-motion-on #shelf .t-art img,.card-motion-on .card-body[data-open] .art img{transition:transform .19s ease-out!important;transform-origin:50% 20%}
 @media(any-hover:hover) and (any-pointer:fine){
-  .card-motion-on :is(.top button,.slide-types,#actions button,#pager button,#return,.more,.secondary,.turn-badge,.saved-button,.close):hover:not(:disabled){translate:0 -2px}
-  .card-motion-on :is(.tabs button,#types button):hover svg{scale:1.16;translate:0 -1px}
-  .card-motion-on #types button:hover{color:white}
-  .card-motion-on #types button:not([aria-pressed=true]):hover:after{transform:scaleX(.45);opacity:.6}
-  .card-motion-on .brand:hover .brand-jar{rotate:18deg}
-  .card-motion-on #reload:hover svg{rotate:135deg}
-  .card-motion-on #find:hover svg,.card-motion-on .saved-button:hover svg,.card-motion-on #pin:hover svg{scale:1.17}
-  .card-motion-on #close:hover svg{rotate:90deg}
-  .card-motion-on #links button:hover{padding-left:19px!important}
-  .card-motion-on #detail .contents button:hover img{scale:1.11}
-  .card-motion-on .slide-types:hover,.card-motion-on .wrap .turn-badge:hover{background:#e8f4ff;color:#081b50}
-  .card-motion-on :is(.search,.select):hover{background-color:#0a245ad6;border-color:#96d8ff99}
-  .card-motion-on :is(#next,[data-slide="1"]):hover:not(:disabled) svg{translate:3px 0}
-  .card-motion-on :is(#prev,[data-slide="-1"]):hover:not(:disabled) svg{translate:-3px 0}
-  .card-motion-on .wrap .card:hover,.card-motion-on #floor .tile:hover{box-shadow:0 8px 26px #03194a59,0 0 16px #dbffff66}
-  .card-motion-on .card:hover .art:before,.card-motion-on #shelf .tile:hover .t-art:before{opacity:1;translate:var(--drift-x,0) var(--drift-y,0)}
-  .card-motion-on .card:hover .art img,.card-motion-on #shelf .tile:hover img{
-    translate:var(--drift-x,0) var(--drift-y,0);scale:1.085;transform:none;
-  }
-  .card-motion-on #shelf :is(.skin,.pack):hover img,.card-motion-on .card.archive:hover .art img{
-    transform-origin:50% 10%;scale:1.065;
-  }
-  .card-motion-on #floor:has(.tile:hover) #stand:before{opacity:1}
-  .card-motion-on #floor:has(.tile:hover) #stand.figure img{transform:scale(1.035)}
+ .card-motion-on #shelf .tile:hover .t-art img,.card-motion-on .wrap .card:hover .art img{transform:scale(1.035)}
+ .wrap .slide-types:hover,.wrap .card .turn-badge:hover{background:#e8f4ff;color:#081b50}
+ .wrap #types button:not([aria-pressed=true]):hover{color:white}
 }
-.card-motion-on button:active:not(:disabled):not(.card-body):not([data-jump]){scale:.95;transition-duration:.075s!important}
-.card-motion-on .card-body[data-pressed] .art img,.card-motion-on #shelf .tile:active img{scale:.94;transform:none;transition-duration:.08s!important}
-html:not(.card-motion-on) :is(.top,#floor,.wrap,#detail) :is(button,svg,img,button:before,button:after){transition:none!important}
 @media(max-width:820px){
-  body .top #preferences{display:block!important;position:relative}
-  .top #preferences summary{display:grid;place-items:center;color:white;width:30px;height:36px}
-  .top #preferences summary svg{display:block}
-  .top #preferences .motion-setting{right:0;background:#0b2056;border-color:#678bd4;white-space:nowrap;color:white}
-  .top .shop-clock{gap:1px}
+ body .top #preferences{display:block!important;position:relative}
+ .top #preferences summary{display:grid;place-items:center;color:white;width:30px;height:36px}
+ .top #preferences summary svg{display:block}
+ .top #preferences .motion-setting{right:0;background:#0b2056;border-color:#678bd4;white-space:nowrap;color:white}
+ .top .shop-clock{gap:1px}
 }
 @media(max-width:375px){.top #reset{display:none!important}}
+/* The icon rail and its expanded labels share one anchor and one set of buttons. */
+#floor{--rail-x:4.15vw;--rail-width:clamp(42px,3.55vw,62px);--trigger-y:calc(var(--top) + .55dvh);--trigger-height:clamp(36px,4.6dvh,52px)}
+#floor #browse,#shop-types{position:absolute;left:var(--rail-x);width:var(--rail-width);border-radius:11px}
+#floor #browse{top:var(--trigger-y);height:var(--trigger-height);background:#ffffffd9;color:#0a1525;z-index:8}
+#floor:has(#shop-types.expanded)::before{content:"";position:fixed;inset:0;z-index:7}
+#floor #browse.filtered{background:#ffef40}
+#floor #browse[aria-expanded=true]{background:white}
 
+
+
+
+#shop-types{z-index:8;top:calc(var(--trigger-y) + var(--trigger-height) + 10px);max-height:calc(91dvh - var(--trigger-y) - var(--trigger-height) - 12px);padding:5px;display:grid;gap:3px;overflow:auto;overscroll-behavior:contain;background:#081634ad;scrollbar-width:none;backdrop-filter:blur(16px)}
+#shop-types.expanded{width:min(252px,91vw);background:#0b1937f7;box-shadow:0 12px 40px #040e3040;scrollbar-width:thin;scrollbar-color:#97b7e366 transparent}
+#floor #shop-types button{position:relative;display:grid;grid-template-columns:calc(var(--rail-width) - 10px) 1fr auto;justify-content:start;text-align:left;gap:0;min-height:clamp(34px,4.25dvh,48px);font:540 14px/1.1 var(--ui);border-radius:7px;text-transform:none;text-shadow:none;color:#e3eeff}
+#floor #shop-types button svg{justify-self:center;width:20px;height:20px;stroke-width:2.1}
+#shop-types:not(.expanded) :is(span,small){display:none}
+#shop-types button span{padding-left:6px}
+#shop-types button small{margin:0 11px 0 6px;font-size:12px;opacity:.74;font-variant-numeric:tabular-nums}
+#floor #shop-types button:hover{background:#ffffff21;color:white}
+#floor #shop-types button[aria-pressed=true]{color:#091d44;background:#eff6ff;font-weight:740}
+#floor #shop-types button:focus-visible{outline-offset:-2px}
+@media(min-width:851px) and (max-aspect-ratio:1.5){#floor{--rail-x:2vw;--rail-width:4.7vw}}
+@media(min-width:851px) and (min-aspect-ratio:2/1){#floor{--rail-x:8vw}}
+@media(max-width:850px),(orientation:portrait){
+ #floor{--rail-x:4%;--rail-width:clamp(36px,10vw,50px);--trigger-y:26px;--trigger-height:clamp(34px,8.5vw,47px)}
+ #shop-types:not(.expanded){display:none}
+ #shop-types.expanded{max-height:min(58dvh,calc(100dvh - 263px));width:min(290px,92vw)}
+ #floor #shop-types button{min-height:43px}
+}
+/* The catalog has a smaller, consistently weighted grid and one compact toolbar. */
+body:not(.showroom) .top .top-inner,body:not(.showroom) .wrap{width:min(92%,1560px)}
+body:not(.showroom) .top .top-inner{height:clamp(76px,9dvh,100px)}
+body:not(.showroom) .top .brand-name,body:not(.showroom) .top .brand-accent{font-size:clamp(17px,1.35vw,23px)}
+body:not(.showroom) .top .brand-jar{width:clamp(28px,2.1vw,36px)}
+body:not(.showroom) .top .tabs button{font-size:clamp(13px,1vw,16px)}
+body:not(.showroom) .top #reset strong{font-size:clamp(13px,1vw,16px)}
+.wrap .page-title{font:900 clamp(22px,1.8vw,30px)/1.12 var(--heavy);transform:skew(-11deg);text-transform:uppercase;max-width:none;padding:0 .2em .08em 0;letter-spacing:-.03em}
+.wrap .controls{margin:10px 0 15px}
+.wrap .page-head{margin:0}
+.wrap .controls .toolbar{align-items:center;gap:10px}
+.wrap .toolbar .field-caption{display:none}
+.wrap .controls :is(.search,.select){background:#0415387d;border:1px solid #cfe4ff3b;min-height:40px;height:40px;border-radius:8px;--value-inset:38px}
+.wrap .controls .select{flex:0 1 199px}
+.wrap .controls .search{padding-left:9px;gap:6px}
+.wrap .controls .field-icon{width:22px;height:22px;left:9px}
+.wrap .controls .field-icon svg{width:17px;height:17px;stroke-width:2}
+.wrap .controls .select-arrow{right:10px}
+.wrap .controls :is(#query,select){font:700 14px/1.25 Manrope,sans-serif;height:38px;letter-spacing:-.01em}
+.wrap .controls select{padding:0 28px 0 var(--value-inset)}
+.wrap .controls #query::placeholder{color:#bdcfed}
+.wrap .category-row{margin-top:5px;gap:16px;border-color:#bed6ff36}
+.wrap #types{gap:clamp(15px,1.22vw,22px);mask-image:linear-gradient(to right,transparent max(0px,calc(var(--left-fade) - 20px)),black var(--left-fade),black calc(100% - var(--right-fade)),transparent min(100%,calc(100% - var(--right-fade) + 20px)))}
+.wrap #types button{font:700 14px/1.15 Manrope,sans-serif;letter-spacing:-.012em;text-transform:none;min-height:43px;text-shadow:none;color:#d0dff5;gap:6px}
+.wrap #types button svg{width:17px;height:17px;stroke-width:2}
+.wrap #types button[aria-pressed=true]{font-weight:740;color:#fff}
+.wrap #types button[aria-pressed=true]:after{background:#ffea3b;height:2px}
+.wrap .slide-types{width:30px;height:30px;margin-top:-15px;background:#102651}
+.wrap .motion-setting{font:540 12px var(--ui);text-transform:none;letter-spacing:0}
+.wrap .result-count{font:540 12px/1.35 var(--ui);color:#c6dbfb;text-transform:none;letter-spacing:0;margin:0 0 11px}
+.wrap .grid{grid-template-columns:repeat(auto-fill,minmax(clamp(142px,10.6vw,180px),1fr));gap:11px}
+.wrap .card:not(.wide) .card-body{height:auto;aspect-ratio:1/1.30;min-height:192px}
+.wrap .card{border-radius:8px}
+.wrap .card:hover,#floor #shelf .tile:hover{outline-width:2px;outline-offset:2px}
+.wrap .card .card-info{padding:0 10px 10px;gap:4px;text-shadow:0 1px 3px #00133e66}
+.wrap .card .item-name{font:800 clamp(14px,1.04vw,16px)/1.18 Manrope,sans-serif;letter-spacing:-.02em;-webkit-line-clamp:2}
+.wrap .card .price:has(>img)>span,.wrap .card .price{font:650 14px/1.15 var(--ui)}
+.wrap .card .price del{font-size:11px}
+.wrap .card .card-price{gap:3px;min-height:17px}
+.wrap .card .card-info .muted{font:650 11px/1.18 Manrope,sans-serif;color:#c6dbf6}
+.wrap .card .card-info .on-sale{order:-1;align-self:start;display:flex;align-items:center;gap:5px;padding:0;color:#e6f4ff;background:none;letter-spacing:0;text-transform:none;font-weight:650}
+.wrap .card .on-sale:before{content:'';height:6px;width:6px;background:#7dffc7;border-radius:50%}
+.wrap .card .art:after{background:linear-gradient(0deg,#07193dfc 0%,#091e54df 20%,#08215269 40%,transparent 60%)}
+.wrap .card .turn-badge{top:6px;right:6px;min-height:22px;font:540 11px/1 var(--ui);padding:3px 6px;text-transform:none;border-radius:5px}
+.wrap .card .turn-badge svg{width:13px;height:13px}
+.wrap .card .saved-button{bottom:0;right:0;width:36px;height:36px}
+.wrap .card .saved-button svg{width:16px;height:16px}
+@media(min-width:980px){
+ .wrap .page-head{float:left;display:flex;height:40px;align-items:center;margin-right:28px;margin-top:10px}
+ .wrap .toolbar{overflow:hidden}
+ .wrap .category-row{clear:both}
+ .wrap .notice:not([hidden]){clear:both}
+}
+@media(max-width:850px),(orientation:portrait){
+ body:not(.showroom) .top .top-inner{height:auto}
+ body:not(.showroom) .top .brand-name,body:not(.showroom) .top .brand-accent{font-size:clamp(14px,4vw,20px)}
+ body:not(.showroom) .top .tabs button{font-size:clamp(10px,2.9vw,15px)}
+ .wrap .page-head{margin-top:20px}
+ .wrap .controls .toolbar{gap:7px}
+ .wrap .controls #query{font-size:16px}
+ .wrap .controls .select{flex:1;min-width:0}
+ .wrap .controls select{font-size:13px}
+ .wrap .grid{grid-template-columns:repeat(auto-fill,minmax(137px,1fr));gap:9px}
+ .wrap .card .card-info{padding:0 9px 10px}
+ .wrap #types button{font-size:13px}
+}
+@media(max-width:520px){
+ .wrap .controls select{--value-inset:12px;padding-right:24px}
+ .wrap .controls .select .field-icon{display:none}
+ .wrap .controls .toolbar{display:grid;grid-template-columns:1fr 1fr}
+ .wrap .controls .search{grid-column:1/-1}
+
+ .wrap .controls .toolbar:not(:has(#sale-field:not([hidden]))) .select:last-child{grid-column:1/-1}
+ .wrap .card .turn-badge{font-size:10px}
+}
 </style></head>
 <body>
   <div id="intro" hidden role="status">
@@ -1951,8 +1992,8 @@ html:not(.card-motion-on) :is(.top,#floor,.wrap,#detail) :is(button,svg,img,butt
   </header>
   <div id="scenery" aria-hidden="true"><canvas id="sky"></canvas></div>
 <section id="floor" hidden aria-label="Витрина магазина">
- <button id="browse" title="Все разделы" aria-label="Все разделы" aria-expanded="false" data-icon="sort"></button>
- <nav id="dots" aria-label="Быстрый переход"></nav>
+ <button id="browse" title="Фильтр по типу" aria-label="Фильтр по типу" aria-controls="shop-types" aria-expanded="false" data-icon="sort"></button>
+ <nav id="shop-types" aria-label="Тип предмета"></nav>
  <div id="aisle">
    <h1 id="collection"></h1>
    <div id="shelf"></div>
@@ -1960,7 +2001,6 @@ html:not(.card-motion-on) :is(.top,#floor,.wrap,#detail) :is(button,svg,img,butt
  <div id="stand"></div>
  <div id="pager"><button id="prev" title="Назад" aria-label="Назад" data-icon="down"></button><span id="position"></span><button id="next" title="Далее" aria-label="Далее" data-icon="down"></button></div>
  <div id="actions"><button id="inspect"></button><button id="pin"></button></div>
- <aside id="drawer" hidden><div>Разделы<button id="shut" data-icon="close" aria-label="Закрыть"></button></div><div id="links"></div></aside>
 </section>
 <button id="return" hidden><span data-icon="close"></span>К витрине</button><main class="wrap">
     <section class="hero" id="shop-hero" aria-labelledby="shop-title">
@@ -2006,16 +2046,10 @@ html:not(.card-motion-on) :is(.top,#floor,.wrap,#detail) :is(button,svg,img,butt
           <label class="field-icon" for="query" data-icon="search" aria-hidden="true"></label>
           <label class="search-entry" for="query">
             <span class="field-caption" id="query-label">Поиск по магазину</span>
-            <input id="query" type="search" aria-label="Поиск предметов" placeholder="Название или ID">
+            <input id="query" type="search" aria-label="Поиск предметов" placeholder="Поиск по названию или ID">
           </label>
           <button class="query-clear" id="query-clear" type="button" aria-label="Очистить поиск" title="Очистить поиск"><span data-icon="close"></span></button>
         </div>
-        <label class="select" id="section-field">
-          <span class="field-icon" data-icon="sections"></span>
-          <span class="field-caption" aria-hidden="true">Раздел</span>
-          <select id="section" aria-label="Раздел магазина"><option value="">Все разделы</option></select>
-          <span class="select-arrow" data-icon="down"></span>
-        </label>
         <label class="select" id="sale-field" hidden>
           <span class="field-icon" data-icon="sale"></span>
           <span class="field-caption" aria-hidden="true">Продажа</span>
@@ -3115,14 +3149,10 @@ function switchTab(tab) {
     history.replaceState(null,'','#'+hash);
   }
   if (state.tab !== tab) {
-    if ($('#card-motion').checked) {
-      $('#assortment').animate?.([{ opacity: .55 }, { opacity: 1 }], { duration: 180 });
-    }
     state.tab = tab;
     state.type = tab === 'catalog' ? null : '';
     state.limit = PAGE;
     $('#query').value = '';
-    $('#section').value = '';
     $('#sale').value = '';
     setOptions($('#sort'), tabSorts[tab], 'default');
     window.scrollTo(0, 0);
@@ -3536,11 +3566,11 @@ function selectedType(query) {
   return state.type ?? (state.tab === 'catalog' && !query.trim() ? 'outfit' : '');
 }
 
-function filterItems(items, query, section) {
+function filterItems(items, query) {
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   const type = selectedType(query);
   return items.filter(item => {
-    if ((type && item.type !== type) || (section && item.section !== section)) return false;
+    if (type && item.type !== type) return false;
     if (!terms.length) return true;
     const searchable = normalize([item.name, item.english, item.id, item.section, item.set, item.description,
       ...(item.contents ?? []).flatMap(part => [part.name, part.english])].filter(Boolean).join(' '));
@@ -3570,7 +3600,6 @@ function render() {document.body.dataset.view=state.tab;
   const query = $('#query').value;
   const eathem = isCatalog && normalize(query) === 'eathem';
   $('#page-title').textContent = titles[state.tab];
-  $('#section-field').hidden = !isShop;
   if (isCatalog) {
     const firstSort = $('#sort').options[0];
     const label = eathem ? 'По коллекции' : tabSorts.catalog[0][1];
@@ -3597,10 +3626,6 @@ function render() {document.body.dataset.view=state.tab;
   const typeMarkup = typeOptions.map(([key, label]) => `<button data-type="${key}" aria-pressed="${key === selectedType(query)}">${typeIcon(key)}${label}</button>`).join('');
   if ($('#types').innerHTML !== typeMarkup) $('#types').innerHTML = typeMarkup;
   $('#types').scrollLeft = oldTypeScroll;
-  if (isShop) {
-    const sections = [...new Set(items.map(item => item.section))];
-    setOptions($('#section'), [['', 'Все разделы'], ...sections.map(label => [label, label])], $('#section').value);
-  }
   const results = $('#results');
   prepareView();
   priceObserver.disconnect();
@@ -3625,9 +3650,8 @@ function render() {document.body.dataset.view=state.tab;
     observeCardPrices();
     return;
   }
-  const section = isShop ? $('#section').value : '';
   const sale = isCatalog ? $('#sale').value : '';
-  const matched = filterItems(items, query, section);
+  const matched = filterItems(items, query);
   const lookup = isCatalog && discoverCatalog(matched, query);
   const filtered = sortItems(isCatalog ? matched.filter(item => {
     const status = saleStatus(item);
@@ -7472,7 +7496,6 @@ document.addEventListener('click', event => {
     $('#results').querySelectorAll('[data-open]')[previousCount]?.focus();
   } else if (button.hasAttribute('data-clear')) {
     $('#query').value = '';
-    $('#section').value = '';
     $('#sale').value = '';
     state.type = state.tab === 'catalog' ? null : '';
     newFilter();
@@ -7518,7 +7541,6 @@ $('#query-clear').addEventListener('click', () => {
   newFilter();
   query.focus();
 });
-$('#section').addEventListener('change', newFilter);
 $('#sale').addEventListener('change', () => {
   if ($('#sale').value === 'future') loadSchedule();
   newFilter();
@@ -7596,6 +7618,10 @@ function environment(theme,clr={}){
  grad('#190e35','#232042','#311761');glow(1590,400,1300,860,'#a238db','#7321bdbb','#61198600');
  c.save();c.filter='blur(12px)';
  for(let i=0;i<176;i++){let x=rand()*2080,y=rand()*1210,r=rand()*142+8;c.save();c.translate(x,y);c.rotate(rand()*6.28);c.scale(r,r);shape('M0 0 L1 -1 L.6 .8Z',['#97b5ff40','#fbdbff24','#ffed9750','#0808213e'][i%4]);c.restore()}c.restore();
+ }else if(theme==='archive'||theme==='filter'){
+ grad('#0b2258','#103473','#091d4b');
+ glow(1430,200,1250,950,'#216ac1','#1657af77','#15459300');
+ glow(280,980,1100,760,'#202f8866','#141b7500');
  }else{
  let a=safe(clr.color1)||'#0f92f4',b=safe(clr.color2)||'#132266',d=safe(clr.color3)||'#7951ea';
  grad(b,'#0b1754','#0a1145');glow(1480,356,1410,978,a,d+'9a',b+'00');
@@ -7651,26 +7677,72 @@ function previewItem(item){
  $('#pin').setAttribute('aria-pressed',String(save));
  shelf.querySelectorAll('.tile').forEach(el=>el.classList.toggle('lit',el.dataset.open===item.ref));
 }
+let floorKind='', homeCollection='', homePage=0;
+const filterRail=$('#shop-types'), trigger=$('#browse');
+function drawer(open){
+  trigger.setAttribute('aria-expanded',String(open));
+  filterRail.classList.toggle('expanded',open);
+  if(open){
+    const active=filterRail.querySelector('[aria-pressed=true]');
+    if(active)filterRail.scrollTop=active.offsetTop-(filterRail.clientHeight-active.offsetHeight)/2;
+  }
+}
+function filterMenu(offers){
+ const grouped=groupItems(offers,item=>item.type);
+ const filters=[['','Все типы'],...Object.entries(types).filter(([key])=>grouped.has(key))];
+ const markup=filters.map(([key,label])=>{
+   const count=key?grouped.get(key).length:offers.length;
+   return '<button data-kind="'+key+'" title="'+label+'" aria-label="'+label+', '+count+'" aria-pressed="'+(key===floorKind)+'">'+typeIcon(key)+'<span>'+label+'</span><small>'+count+'</small></button>';
+ }).join('');
+ if(filterRail.innerHTML!==markup)filterRail.innerHTML=markup;
+ trigger.classList.toggle('filtered',!!floorKind);
+}
+function pickType(kind){
+ drawer(false);
+ if(kind===floorKind)return;
+ if(!floorKind){homeCollection=sectionName;homePage=panel}
+ floorKind=kind;
+ sectionName=kind?types[kind]:homeCollection;
+ panel=kind?0:homePage;
+ selectedRef='';
+ render();
+}
+trigger.onclick=()=>drawer(!filterRail.classList.contains('expanded'));
+filterRail.addEventListener('click',event=>{
+ const choice=event.target.closest('button[data-kind]');
+ if(!choice)return;
+ pickType(choice.dataset.kind);
+ if(!event.detail)trigger.focus({preventScroll:true});
+});
+document.addEventListener('pointerdown',event=>{
+ if(!filterRail.classList.contains('expanded')||event.target.closest('#browse,#shop-types'))return;
+ drawer(false);
+},true);
+document.addEventListener('focusin',event=>{
+ if(!event.target.closest('#browse,#shop-types'))drawer(false);
+});
 function showFloor(filtered){
- for(let item of filtered)if(item.idx==null)item.idx=sampleIndex.get(item.ref);
- const groups=groupItems(filtered,i=>i.section);
- const at=i=>filtered.find(e=>e.idx===i);
- if(at(310)&&at(234)&&at(322)){
-   groups.set('В центре внимания',[310,234,322,15,76].map(at).filter(Boolean))
+ for(const item of filtered)if(item.idx==null)item.idx=sampleIndex.get(item.ref);
+ if(floorKind&&!filtered.some(item=>item.type===floorKind))floorKind='';
+ filterMenu(filtered);
+ if(floorKind){
+   sections=[[types[floorKind],filtered.filter(item=>item.type===floorKind)]];
+ }else{
+   const groups=groupItems(filtered,i=>i.section);
+   const at=i=>filtered.find(e=>e.idx===i);
+   sections=Array.from(groups);
+   if(at(310)&&at(234)&&at(322))sections.unshift(['В центре внимания',[310,234,322,15,76].map(at).filter(Boolean)]);
  }
- sections=Array.from(groups);
- if(at(310)&&at(234)&&at(322))sections.unshift(sections.pop());
- if(!sectionName)sectionName=sections.find(([key])=>key==='TFUE')?.[0]||sections[0]?.[0];
  index=Math.max(0,sections.findIndex(([key])=>key===sectionName));
- openSection(index,panel,true)
+ openSection(index,panel,true);
 }
 function openSection(i,n=0,keep=false){
  if(!sections[i])return;
  if(matchMedia("(max-width:850px),(orientation:portrait)").matches)window.scrollTo(0,0);index=i;sectionName=sections[i][0];let list=sections[i][1];
- let theme=sectionName==='TFUE'?'wave':sectionName.startsWith('Дюна')?'sand':/Зимн|центре внимания/.test(sectionName)?'ice':'other';
+ let theme=floorKind?'filter':sectionName==='TFUE'?'wave':sectionName.startsWith('Дюна')?'sand':/Зимн|центре внимания/.test(sectionName)?'ice':'other';
  const priority=theme==='wave'?[284,211,132,29,293,129,294,298]:theme==='sand'?[304,43,35,22,340,296,166,158,74]:[];
  if(priority.length)list=[...list].sort((a,b)=>(priority.indexOf(a.idx)+1||99)-(priority.indexOf(b.idx)+1||99));
- const clr=list[0].colors||{};
+ const clr=floorKind?{color1:'106ba7',color2:'0c2357',color3:'198fe0'}:list[0].colors||{};
  environment(theme,clr);
  for(const [k,c] of Object.entries({a:clr.color1,b:clr.color2,c:clr.color3}))floor.style.setProperty('--'+k,safe(c)||'#315ca7');
  $('#collection').textContent=sectionName;
@@ -7691,13 +7763,11 @@ function openSection(i,n=0,keep=false){
  }).join('');
  const chosen=(keep&&row.find(it=>it.ref===selectedRef))||row.find(it=>it.idx===293)||row.find(it=>it.type==='outfit')||row[0];
  previewItem(chosen);
- const menu=sections.map(([key],j)=>'<button data-jump="'+j+'" title="'+esc(key)+'" aria-label="'+esc(key)+'" '+(j===i?'aria-current="true"':'')+'>'+esc(key)+'</button>').join('');
- $('#dots').innerHTML=menu;$('#links').innerHTML=menu;
  $('#position').textContent=pages.length>1?(panel+1)+' / '+pages.length:'';
  $('#position').hidden=pages.length===1;
  $('#prev').disabled=!index&&!panel;
  $('#next').disabled=i===sections.length-1&&panel===pages.length-1;
- if(!keep&&$('#card-motion').checked)shelf.animate([{opacity:.3,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:225});
+ if(!keep&&$('#card-motion').checked)shelf.animate([{opacity:.6},{opacity:1}],{duration:135});
 }
 
 function moveShelf(dir){
@@ -7705,9 +7775,8 @@ function moveShelf(dir){
  if(j>=0&&j<pages.length)openSection(index,j);
  else openSection(index+dir,dir===-1?999:0);
 }
-function drawer(show){$('#drawer').hidden=!show;$('#browse').setAttribute('aria-expanded',String(show));if(show)$('#links [aria-current]')?.scrollIntoView({block:'nearest'})}
 function searchMode(open){
- drawer(false);if(state.tab==='shop'){searching=open; $('#query').value='';$('#section').value='';state.type='';$('#sort').value='default';render();window.scrollTo(0,0)}
+ drawer(false);if(state.tab==='shop'){searching=open; $('#query').value='';state.type=open?floorKind:'';$('#sort').value='default';render();window.scrollTo(0,0)}
  if(open)$('#query').focus()
 }
 $('#find').onclick=()=>searchMode(true);
@@ -7715,40 +7784,18 @@ $('#return').onclick=()=>searchMode(false);
 $('#prev').onclick=()=>moveShelf(-1);$('#next').onclick=()=>moveShelf(1);
 $('#inspect').onclick=()=>openItem(state.rendered.get(selectedRef));
 $('#pin').onclick=()=>toggleSaved(state.rendered.get(selectedRef));
-floor.addEventListener('click',e=>{
- let target=e.target.closest('[data-jump]');
- if(target)openSection(+target.dataset.jump);
- if(e.target.closest('#browse'))drawer($('#drawer').hidden);
- else if(!e.target.closest('#drawer')||target||e.target.closest('#shut'))drawer(false);
-})
 document.addEventListener('click',e=>{if(e.target.closest('[data-tab]')){drawer(false);if(searching&&e.target.closest('[data-tab=shop]'))searchMode(false);searching=false}},true)
 function selectTile(e){let btn=e.target.closest('.tile');if(btn&&selectedRef!==btn.dataset.open)previewItem(state.rendered.get(btn.dataset.open))}
-// Only the artwork follows the cursor. Text, prices and hit targets stay fixed.
-let pointerFrame=0, pointerTile, pointerX, pointerY;
-document.addEventListener('pointermove',event=>{
-  if(event.pointerType!=='mouse'||!$('#card-motion').checked)return;
-  pointerTile=event.target.closest('.tile,.card');
-  pointerX=event.clientX; pointerY=event.clientY;
-  if(!pointerTile||pointerFrame)return;
-  pointerFrame=requestAnimationFrame(()=>{
-    pointerFrame=0;
-    const tile=pointerTile;
-    if(!tile?.matches(':hover'))return;
-    const r=tile.getBoundingClientRect();
-    tile.style.setProperty('--drift-x',((pointerX-r.left)/r.width-.5)*Math.min(14,r.width*.055)+'px');
-    tile.style.setProperty('--drift-y',((pointerY-r.top)/r.height-.5)*6+'px');
-  });
-},{passive:true});
-shelf.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')selectTile(e)});shelf.addEventListener('focusin',selectTile)
+shelf.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!filterRail.classList.contains('expanded'))selectTile(e)});shelf.addEventListener('focusin',selectTile)
 window.addEventListener('wheel',e=>{
- if(matchMedia("(max-width:850px),(orientation:portrait)").matches||floor.hidden||$('#detail').open||!$('#drawer').hidden||e.ctrlKey||Math.abs(e.deltaY)<9)return;
+ if(matchMedia("(max-width:850px),(orientation:portrait)").matches||floor.hidden||$('#detail').open||filterRail.classList.contains('expanded')||e.target.closest('#shop-types')||e.ctrlKey||Math.abs(e.deltaY)<9)return;
  if(performance.now()<lock)return;lock=performance.now()+390;moveShelf(Math.sign(e.deltaY))
 },{passive:true})
 document.addEventListener('keydown',e=>{
  if($('#detail').open||e.target.closest('input,select,textarea'))return;
- if(e.key==='Escape'){if(searching)searchMode(false);else drawer(false)}
+ if(e.key==='Escape'){if(searching)searchMode(false);else if(filterRail.classList.contains('expanded')){drawer(false);trigger.focus({preventScroll:true})}}
  if(e.key==='/'&&!floor.hidden&&!e.ctrlKey&&!e.metaKey)searchMode(true);
- if(floor.hidden||!$('#drawer').hidden)return;
+ if(floor.hidden||filterRail.classList.contains('expanded'))return;
  if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveShelf(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)}
 })
 shelf.addEventListener('touchstart',e=>touchStart=e.touches[0].clientX,{passive:true})
@@ -7763,7 +7810,7 @@ function routePreview(){
   if(hash==='#saved')return switchTab('saved');
   if(hash==='#catalog'||!hash)return switchTab('catalog');
   sectionName=hash==='#dune'?'Дюна: Часть третья':hash==='#tfue'?'TFUE':'В центре внимания';
-  searching=false;panel=0;selectedRef='';
+  floorKind='';searching=false;panel=0;selectedRef='';
   switchTab('shop');
 }
 window.addEventListener('hashchange',routePreview);
