@@ -2369,7 +2369,29 @@ function endLaunch(){
  document.querySelectorAll('[data-boot-lock]').forEach(node=>{node.inert=false;node.removeAttribute('data-boot-lock')});
 }
 window.addEventListener('DOMContentLoaded',()=>setTimeout(endLaunch,7300),{once:true});
-</script></head>
+</script><style>
+@media(max-width:365px){
+ #floor #heading #headline{max-width:67%}
+}
+/* Transparent turntables share the lighting and backdrop of the static preview. */
+.inline-spin{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;
+ touch-action:pan-y pinch-zoom;user-select:none;transition:opacity .19s;cursor:grab;z-index:2}
+#stand .inline-spin{left:50%;width:180%;height:107%;top:-3.5%;transform:translateX(-50%)}
+#detail .focus-art .inline-spin{object-fit:contain;transform:scale(1.05)}
+.spinning .inline-spin{opacity:1;pointer-events:auto}
+.spinning .inline-spin:active{cursor:grabbing}
+.spinning:has(.inline-spin:focus-visible){outline:2px solid #fff0d6;outline-offset:-3px}
+#floor #stand.spinning,#detail .art.spinning{mask-image:none}
+#floor #stand.spinning img.visible,#detail .focus-art.spinning img.visible{opacity:0;transition:opacity .16s}
+</style>
+<style>
+.inline-rift{inset:0;position:absolute;width:100%;height:100%;border:0;z-index:2;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#detail .inline-rift{border-radius:0}
+.rift-live .inline-rift{opacity:1;pointer-events:auto}
+#floor #stand.rift-live,#detail .art.rift-live{mask-image:none}
+#floor #stand.rift-live img,#detail .art.rift-live img{opacity:0}
+#floor #stand.rift-live:before{display:none}
+</style></head>
 <body>
   <div id="intro" role="status" aria-label="Загрузка Nutella Shop">
     <div class="splash">
@@ -2426,7 +2448,7 @@ window.addEventListener('DOMContentLoaded',()=>setTimeout(endLaunch,7300),{once:
  <button id="browse" title="Фильтр по типу" aria-label="Фильтр по типу" aria-controls="shop-types" aria-expanded="false" data-icon="sort"></button>
  <nav id="shop-types" aria-label="Тип предмета"></nav>
  <div id="aisle">
-   <div id="heading"><div id="feature" aria-hidden="true"></div><div id="headline"><small>Магазин Fortnite</small><h1 id="collection"></h1></div><label id="jump-wrap" title="Перейти к разделу"><span data-icon="down"></span><select id="jump" aria-label="Перейти к разделу"></select></label></div>
+   <div id="heading"><div id="feature" aria-hidden="true"></div><div id="headline"><small>Магазин предметов Fortnite</small><h1 id="collection"></h1></div><label id="jump-wrap" title="Перейти к разделу"><span data-icon="down"></span><select id="jump" aria-label="Перейти к разделу"></select></label></div>
    <div id="shelf"></div>
  </div>
  <aside id="stage"><div id="stand"></div><div id="parts" hidden></div><div id="tagline"></div><div id="caption"></div></aside>
@@ -4028,7 +4050,7 @@ window.addEventListener('DOMContentLoaded',()=>setTimeout(endLaunch,7300),{once:
       </div>
       <div class="turn-modes" role="group" aria-label="Режим просмотра">
         <button type="button" data-view="video">Поворот</button>
-        <button type="button" data-view="model">3D</button>
+        <button type="button" data-view="rift">3D</button><button type="button" data-view="model">Sketchfab</button>
         <button type="button" data-view="recording">В игре</button>
       </div>
       <p id="turn-hint"></p>
@@ -6385,6 +6407,25 @@ const outfitModels = new Map([
 // Only add pairs after checking both encodings against the outfit artwork.
 // Never import the legacy "turntables" cache or unreviewed shop media.
 const reviewedClips = [
+  ["cid_937_athena_commando_m_football20_uic2q", 1260], // Pass Rush Ranger
+  ["cid_942_athena_commando_f_football20_yqupk", 1260], // Formation Fighter
+  ["cid_944_athena_commando_f_football20_c_fo6iy", 1260], // Crossbar Crusher
+  ["cid_940_athena_commando_m_football20_d_zid7q", 1260], // Red Zone Renegade
+  ["cid_939_athena_commando_m_football20_c_9op0f", 1260], // Blitz Brigade
+  ["cid_945_athena_commando_f_football20_d_g1uyt", 1260], // Snap Squad
+  ["cid_938_athena_commando_m_football20_b_i18w6", 1260], // Scrimmage Scrapper
+  ["cid_946_athena_commando_f_football20_e_efkp3", 1260], // Trench Runner
+  ["cid_941_athena_commando_m_football20_e_knwuy", 1260], // TD Titan
+  ["cid_943_athena_commando_f_football20_b_gr3wn", 1260], // Punt Paragon
+  ["cid_628_athena_commando_m_holidaytime", 1260], // Yule Trooper
+  ["cid_471_athena_commando_f_bani", 1260], // Bachii
+  ["cid_828_athena_commando_f_valet", 1260], // Pitstop
+  ["cid_748_athena_commando_f_hitman", 1260], // Siren
+  ["cid_431_athena_commando_f_stormpilot", 1260], // Bolt
+  ["cid_425_athena_commando_f_cyberrunner", 1260], // Synapse
+  ["cid_a_069_athena_commando_m_accumulate", 1260], // Grimey
+  ["cid_576_athena_commando_m_codsquadplaid", 1260], // Wrangler
+  ["cid_577_athena_commando_f_codsquadplaid", 1260], // Rustler
   ["character_arcticbreeze", 1260], // Agent Blanc
   ["character_beepprime", 1280], // Yuri
   ["character_bentcarpet", 1280], // Hiroshi Jackson
@@ -6602,10 +6643,14 @@ function recordingFor(item) {
   if (source.type !== 'outfit' || keyFor(source.id) !== item.key || !source.english) return null;
   return {id, name:source.english};
 }
+for(const [key,uid] of [["item:character_tearerrand","fa118001995a4919a84d56cde1a69ecf"],["item:cid_a_430_athena_commando_m_spectacleweb","210b05ce24b44ec9a2421c02763b713d"],["item:character_highmotion","b23ba8cb340e457da6a57d18fea00a31"],["item:character_frozenreality","87ad1b72ff50484e942557d19500a364"],["item:character_majorspeech","74cb574d454340479f1100f82810718a"],["item:character_indoorlacebeat","dc9e204828da44b6adecb4da088b15b1"],["item:character_anodizedmetal","4d48d2227ef84934b34ba4a346e04979"],["item:character_peacescarf","59306e291dda45d1b43bc22832d5a88c"],["item:character_stairgummy","a652dfcf39014fb3bae03d7d9f16df9b"],["item:character_matchhockey","20b763e4ffdf4d8a9beb23642af895c3"],["item:cid_a_062_athena_commando_f_alchemy_xd6gp","df60c2bfe581413587c4c81fd7c8183d"],["item:character_morningsoak_cook","ac2bf9eef13b43bbae8ad8d475c29421"],["item:cid_a_112_athena_commando_m_ruckus","395c1aae4d65492c8760aad948d3d227"],["item:character_growmallet","bdb53c815c07475dad559c8781ff0d8f"],["item:cid_962_athena_commando_m_flapjackwrangler","b36dacc2494a48fea273ee1f67f9b3f8"],["item:character_cactusbait","2afdc6980ee144c3acf0e78ea51b93a8"],["item:cid_a_267_athena_commando_m_nucleus_xvivu","7cb1660938c74cf5adb05ca87c9a303e"],["item:character_apronchow","efb74f27c34e40c88bb218f7b298d0a8"],["item:cid_185_athena_commando_m_durrburgerhero","8fbce8834bdf48caba9b32644d0fa37b"],["item:cid_179_athena_commando_f_scuba","43ab53ac359844bc8fe4edeb015e80ca"],["item:cid_a_380_athena_commando_m_cactusrocker_sbi3t","c65e5757bf28444a92d7b0c84e2bb0fe"],["item:character_tideking_regal","bf0e6cddc2cb4956b60d264dba8f5285"],["item:character_caninecronutmix","c47d68998d574159872a441c851762ad"],["item:character_roundthumb_nail","24f04c708c38443d85230f833ef35444"],["item:character_solosnooze","6833997858824d5b89feeee62c2ce207"],["item:cid_a_226_athena_commando_m_sweetteriyakired","8c5a9d12e6a24a489e62d6ffc2c194a9"],["item:cid_994_athena_commando_m_lexa","910648e29d8b45189bd0aae36092c59e"],["item:character_saltybrim_pin","79a1d947dc5c443c85cb8fecd37b7f32"]]) outfitModels.set(key,uid);
+const bundledRiftIds = ["Character_StageCue_Chalk","CID_825_Athena_Commando_F_SportsFashion","CID_A_427_Athena_Commando_F_Fuchsia","Character_StormAviator","CID_017_Athena_Commando_M","CID_989_Athena_Commando_M_ProgressiveJonesy","Character_ClumsyChewLaw","CID_A_382_Athena_Commando_M_CactusDancer","CID_A_170_Athena_Commando_F_Stands_C","Character_DyedDuelist","Character_BlazerVeil","Character_LiftingAura_Wave","Character_PlatypusBranch","Character_ThornyPoint","CID_A_256_Athena_Commando_F_UproarBraids_8IOZW","Character_SportsFashion_Winter","CID_037_Athena_Commando_F_WinterCamo","CID_648_Athena_Commando_F_MsAlpine","Character_MarkedBullet_Focus","Character_SlugRipple","Character_SeleneCobra_Stride","Character_HardReset_Fade","CID_015_Athena_Commando_F","CID_642_Athena_Commando_F_ConstellationStar","CID_397_Athena_Commando_F_TreasureHunterFashion","Character_DoubleDutyDart","CID_495_Athena_Commando_F_MechPilotShark","CID_471_Athena_Commando_F_Bani","CID_861_Athena_Commando_F_Elastic_B","CID_A_127_Athena_Commando_F_MechanicalEngineerSummer","Character_WartyBrine_Sus","CID_387_Athena_Commando_F_Golf","Character_SweetLetter","CID_399_Athena_Commando_F_AshtonBoardwalk","CID_784_Athena_Commando_F_RenegadeRaiderFire","Character_FeudalLord","CID_A_311_Athena_Commando_F_ScholarFestiveWinter","CID_052_Athena_Commando_F_PSBlue","CID_431_Athena_Commando_F_StormPilot","Character_HumanBeing","CID_414_Athena_Commando_F_MilitaryFashion","CID_044_Athena_Commando_F_SciPop","Character_ShiverFlame_Ace","Character_ChromaBlast_Carve","CID_A_334_Athena_Commando_M_Sleek_U06KF","Character_DryEraseToro","CID_A_140_Athena_Commando_M_BlueCheese","CID_242_Athena_Commando_F_Bullseye","CID_104_Athena_Commando_F_Bunny","CID_237_Athena_Commando_F_Cowgirl","Character_Mouse","Character_ZenCrash","Character_CasinoReaper_Die","CID_836_Athena_Commando_M_JonesyFlare","Character_RowLiaison_Cafe","CID_486_Athena_Commando_F_StreetRacerDrift","CID_530_Athena_Commando_F_BlackMonday_1BV6J","CID_A_094_Athena_Commando_F_Cavern_33LMC","CID_A_117_Athena_Commando_F_Rockstar","Character_OceanPearlFNCS","Character_MoralKoreFNCS","Character_BandageNinjaFNCS","Character_GreenJacketFNCS","Character_HitmanFNCS","Character_GarbageFNCS","Character_BestDressedFNCS","Character_PunkDevilSummerFNCS","Character_TreasureHunterFashionsFNCS","CID_A_215_Athena_Commando_F_SunriseCastle_48TIZ","CID_598_Athena_Commando_M_Mastermind","CID_788_Athena_Commando_M_Mastermind_Ghost","Character_MastermindSummer","CID_673_Athena_Commando_F_ArcticCamo_Slate","Character_CrimpPerfume","CID_A_024_Athena_Commando_F_Skirmish_QW2BQ","CID_110_Athena_Commando_F_CircuitBreaker","Character_HighBeam","Character_BalletAssassin","CID_663_Athena_Commando_F_Frogman","CID_151_Athena_Commando_F_SoccerGirlD","Character_TwilightSpotSpell","Character_HammerVice","Character_MechanicalEngineerRev","Character_BrightIon","CID_016_Athena_Commando_F","CID_722_Athena_Commando_M_TeriyakiFishAssassin","CID_803_Athena_Commando_F_SharkSuit","CID_652_Athena_Commando_F_HolidayPJ_D","CID_699_Athena_Commando_F_BrokenHeart","CID_493_Athena_Commando_F_JurassicArchaeology","Character_OutlineLove","Character_WidePlane","Character_Lilac","Character_MistMylar_Claw","CID_229_Athena_Commando_F_DarkBomber","CID_512_Athena_Commando_F_CubePaintRedKnight","CID_511_Athena_Commando_M_CubePaintWildCard","Character_SteedShimmer_Shire","CID_705_Athena_Commando_M_Donut","Character_DriedSilk","CID_593_Athena_Commando_F_SoccerZombieA","CID_405_Athena_Commando_F_Masako","Character_TigerRootFame","CID_433_Athena_Commando_F_TacticalDesert","Character_FauxVenom","CID_936_Athena_Commando_F_RaiderSilver","CID_A_060_Athena_Commando_M_Daytrader_8MRO2","CID_A_099_Athena_Commando_F_Shrapnel","CID_A_113_Athena_Commando_F_Innovator","CID_419_Athena_Commando_M_Pug","CID_041_Athena_Commando_F_District","CID_736_Athena_Commando_F_DonutDish","Character_AnglePatch_Lodge","CID_A_249_Athena_Commando_F_ZombieElastic","Character_TinkerHale","CID_786_Athena_Commando_F_CavalryBandit_Ghost","CID_787_Athena_Commando_M_Heist_Ghost","CID_395_Athena_Commando_F_ShatterFly","CID_795_Athena_Commando_M_Dummeez","Character_Dummy_FNCS","Character_HollyDessert","Character_Chainmail","Character_LivelySugar_Syrup","Character_NoiseLess","CID_170_Athena_Commando_F_Luchador","Character_BoomShot_Blam","CID_715_Athena_Commando_F_TwinDark","Character_GroovyReader","CID_083_Athena_Commando_F_Tactical","Character_RankedTrooperNoble","Character_PiperShelf_Pearl","CID_725_Athena_Commando_F_AgentX","CID_A_091_Athena_Commando_F_DarkElf","Character_PawJasmineSword","CID_A_425_Athena_Commando_F_BlueJay","Character_BriskReign","Character_VitalInventorBlock","CID_A_251_Athena_Commando_F_ZombieElastic_C","CID_777_Athena_Commando_M_RacerZero","Character_StreetGothSummer","Character_MelodyUrchin","Character_RedOasisPomegranate","CID_150_Athena_Commando_F_SoccerGirlC","CID_315_Athena_Commando_M_TeriyakiFish","CID_655_Athena_Commando_F_Barefoot","Character_SherWolf_Gnash","CID_A_365_Athena_Commando_F_FNCS_Blue","Character_HeadhunterStarFNCS","CID_452_Athena_Commando_F_CyberFu","CID_A_232_Athena_Commando_F_CritterStreak_YILHR","CID_A_154_Athena_Commando_F_TreasureHunterFashionMint","CID_972_Athena_Commando_F_ArcticCamoWoods","CID_653_Athena_Commando_F_UglySweaterFrozen","CID_294_Athena_Commando_F_RedKnightWinter","Character_SatinCheddar","Character_StarStray","CID_695_Athena_Commando_F_DesertOpsCamo","Character_MuffinLadle_Gas","Character_SheerWill_Blot","Character_PureCereal","Character_ToyMonkeyOrca","CID_029_Athena_Commando_F_Halloween","CID_048_Athena_Commando_F_HolidayGingerbread","CID_970_Athena_Commando_F_RenegadeRaiderHoliday","Character_FrostIron","Character_TimberStakeSoul","Character_HeistSleek","Character_SlickIntel_Swipe","Character_SatireCane_Ode","Character_PhoneCharger","CID_899_Athena_Commando_F_Poison","CID_496_Athena_Commando_M_SurvivalSpecialist","CID_840_Athena_Commando_M_HightowerGrape","Character_PillowMill_Mastery","Character_DarkStance_Inferno","Character_ClinchMetal","CID_A_452_Athena_Commando_F_Barium","CID_704_Athena_Commando_F_LollipopTrickster","CID_A_290_Athena_Commando_F_Motorcyclist","CID_A_171_Athena_Commando_F_Stands_D","Character_JadeTowelGloss","Character_RinkHat_Trick","CID_A_291_Athena_Commando_F_IslandNomad","Character_BentBaton","CID_586_Athena_Commando_F_PunkDevil","CID_890_Athena_Commando_F_ChOneHeadhunter","Character_LiftingRays","Character_LocalTalent_Daisy","Character_SharpFang","CID_A_307_Athena_Commando_F_Slither_E_CSPZ8","Character_HumorShale_Teak","Character_VitalPsych","Character_CardboardCrew_Holiday","CID_650_Athena_Commando_F_HolidayPJ_B","Character_VoidRedemption_Rebel","CID_A_175_Athena_Commando_M_AlienSummer","CID_616_Athena_Commando_F_CavalryBandit","Character_BerryTartRiver","Character_QuicheLorraineLime","CID_A_134_Athena_Commando_F_BandageNinjaFire","CID_660_Athena_Commando_F_BandageNinjaBlue","CID_370_Athena_Commando_M_EvilSuit","Character_KeyChain","CID_260_Athena_Commando_F_StreetOps","Character_OpenEnded","Character_AzureBlade","CID_674_Athena_Commando_F_HoodieBandit","CID_A_042_Athena_Commando_F_Scholar","Character_CreamDecoy","Character_PrivateJet","Character_SpeedBonny","Character_PolishedJade_Mind","CID_842_Athena_Commando_F_HightowerHoneydew","CID_416_Athena_Commando_M_AssassinSuit","Character_AlpacaLean_Gel","CID_651_Athena_Commando_F_HolidayPJ_C","CID_864_Athena_Commando_F_Elastic_E","CID_A_253_Athena_Commando_F_ZombieElastic_E","CID_883_Athena_Commando_M_ChOneJonesy","Character_TrafficHat_Boba","Character_KelpLinenCalcium","CID_770_Athena_Commando_F_MechanicalEngineer","CID_074_Athena_Commando_F_Stripe","Character_EssayViewMyth","Character_ExcitedCyan","CID_A_331_Athena_Commando_F_Keen_B4LF5","Character_RaspberryPaw_Gummy","Character_TealMink_Pelt","Character_CubicVice_Dual","CID_A_306_Athena_Commando_F_Slither_D_I6D2O","Character_PlankCoverAge_C","Character_QuicheLorraineCrisp","CID_A_202_Athena_Commando_F_Division","Character_PlantStand","CID_A_310_Athena_Commando_F_ScholarFestive","CID_362_Athena_Commando_F_BandageNinja","CID_806_Athena_Commando_F_GreenJacket","Character_LeafyVest","Character_CraneLaugh","Character_IcicleCane_Bright","CID_367_Athena_Commando_F_Tropical","CID_A_040_Athena_Commando_F_Temple","Character_GnocchiTea","Character_InstantGravel","Character_PatronPoppet","Character_SpatialTravelWatt","Character_FeatherMudLounge","CID_643_Athena_Commando_M_OrnamentSoldier","CID_352_Athena_Commando_F_Shiny","CID_286_Athena_Commando_F_NeonCat","CID_A_381_Athena_Commando_F_CactusRocker_3HTBV","Character_IndieBucket","Character_MistTycoonHike","Character_PhoenixKick_Gain","Character_HangNine","CID_546_Athena_Commando_F_TacticalRed","CID_822_Athena_Commando_F_Angler","CID_A_034_Athena_Commando_F_CatBurglar","Character_AgentSherbert","CID_A_095_Athena_Commando_M_DoubleAgentGrey","CID_445_Athena_Commando_F_BannerD","Character_BraveBuild","CID_333_Athena_Commando_M_Squishy","Character_CreamSkull_Dove","CID_971_Athena_Commando_M_Jupiter_S0Z6M","CID_468_Athena_Commando_F_TennisWhite","CID_A_455_Athena_Commando_F_SummerStride","CID_A_168_Athena_Commando_F_Stands","Character_GoldCat_Claw","Character_MoralKoreLine","CID_049_Athena_Commando_M_HolidayGingerbread","CID_358_Athena_Commando_M_Aztec","Character_SkippingClouds","CID_976_Athena_Commando_F_Wombat_0GRTQ","CID_694_Athena_Commando_M_CatBurglar","CID_892_Athena_Commando_F_VampireCasual","CID_A_129_Athena_Commando_M_CatBurglarSummer","Character_PinkJet","CID_A_155_Athena_Commando_F_BrightBomberMint","CID_A_138_Athena_Commando_F_Foray_YQPB0","CID_061_Athena_Commando_F_SkiGirl","CID_063_Athena_Commando_F_SkiGirl_CAN","CID_067_Athena_Commando_F_SkiGirl_CHN","CID_065_Athena_Commando_F_SkiGirl_FRA","CID_064_Athena_Commando_F_SkiGirl_GBR","CID_066_Athena_Commando_F_SkiGirl_GER","CID_068_Athena_Commando_F_SkiGirl_KOR","CID_062_Athena_Commando_F_SkiGirl_USA","Character_VigorKnackDill","CID_658_Athena_Commando_F_ToyMonkey","Character_DiamondHeart_Chic","Character_MeekCrow","Character_MistRavenPeck","CID_532_Athena_Commando_F_Punchy","CID_978_Athena_Commando_M_FancyCandy","Character_WeldFlush","Character_DarkNinjaWhite","Character_JadeTowelHope","Character_ImpulseSpring_D","Character_CargoLying","Character_CeremonialGuard_Fencer","Character_SpartanSmirk","CID_453_Athena_Commando_F_GlowBro","CID_046_Athena_Commando_F_HolidaySweater","Character_MusketSlinger","Character_SliceVine_LoopPlum","CID_771_Athena_Commando_F_OceanRider","CID_116_Athena_Commando_M_CarbideBlack","Character_HomeRange","CID_245_Athena_Commando_F_DurrburgerPjs","Character_SwoopClaspPry","Character_IronBlaze","CID_801_Athena_Commando_F_GolfSummer","Character_Meteorwomen_Alt","CID_819_Athena_Commando_F_NeonTightSuit_B","Character_SpeedyPeas_Sprig","CID_A_152_Athena_Commando_F_Musician","Character_FairyFlex","Character_BrokenGravel_Brunt","Character_SnoutSlice","Character_LucidAzalea","Character_PizzaParty","CID_A_005_Athena_Commando_F_GlobalFB_E_GTH5I","CID_828_Athena_Commando_F_Valet","Character_WaywardRebel","CID_649_Athena_Commando_F_HolidayPJ","Character_TuckBeetle","Character_SummitReedGrit","CID_149_Athena_Commando_F_SoccerGirlB","CID_863_Athena_Commando_F_Elastic_D","Character_PollenTrove","Character_StallionAviator","CID_281_Athena_Commando_F_SnowBoard","CID_515_Athena_Commando_M_BarbequeLarry","CID_594_Athena_Commando_F_SoccerZombieB","CID_A_096_Athena_Commando_F_TaxiUpgradedMulticolor","Character_BerryTartBrunt","CID_135_Athena_Commando_F_Jailbird","CID_A_063_Athena_Commando_F_CottonCandy","CID_A_036_Athena_Commando_F_Obsidian","Character_ReconExpert_FNCS","CID_022_Athena_Commando_F","CID_503_Athena_Commando_F_TacticalWoodlandFuture","CID_024_Athena_Commando_F","CID_545_Athena_Commando_F_SushiNinja","CID_034_Athena_Commando_F_Medieval","Character_TimeSquare","CID_162_Athena_Commando_F_StreetRacer","CID_567_Athena_Commando_F_RebirthMedic","CID_013_Athena_Commando_F","CID_028_Athena_Commando_F","Character_RushRustle","Character_HeadhunterStar","Character_GoodMood","CID_497_Athena_Commando_F_WildWest","Character_SquidGlistenLift","Character_ChimeCurlTell","CID_090_Athena_Commando_M_Tactical","Character_MechPilotSharkVelocity","CID_173_Athena_Commando_F_StarfishUniform","CID_096_Athena_Commando_F_Founder","Character_TigerFashionDale","CID_033_Athena_Commando_F_Medieval","Character_LivelyDomino","CID_527_Athena_Commando_F_StreetFashionRed","CID_A_007_Athena_Commando_F_StreetFashionEclipse","Character_RaiderPink_Sherbert","CID_A_428_Athena_Commando_F_PinkWidow","CID_802_Athena_Commando_F_HeartBreaker","CID_796_Athena_Commando_F_Tank","Character_AlmondSplash","CID_992_Athena_Commando_F_Typhoon_LPFU6","Character_MistTycoonLife","Character_FloodPlain","Character_PineTrimSurge","CID_734_Athena_Commando_F_BannerRed","CID_087_Athena_Commando_F_RedSilk","CID_202_Athena_Commando_F_DesertOps","CID_A_131_Athena_Commando_F_JurassicArchaeologySummer","Character_SleepyCloud","Character_Sunlit","Character_MirageHike","Character_MallardVantage","Character_IronLilac_Sly","CID_706_Athena_Commando_M_HenchmanBad_34LVU","CID_043_Athena_Commando_F_Stealth","CID_439_Athena_Commando_F_SkullBriteEclipse","CID_A_208_Athena_Commando_M_TextilePup_C85OD","Character_PinkTrooperDark","Character_GardenTidyFur","Character_DoughDisk","Character_SnapFreeze_Hunt","Character_TungStan","CID_847_Athena_Commando_M_Soy_2AS3C","CID_765_Athena_Commando_F_SpaceWanderer","CID_748_Athena_Commando_F_Hitman","CID_A_210_Athena_Commando_F_RenegadeSkull","Character_EthicalNoggin","CID_246_Athena_Commando_F_Grave","Character_SkeleProbe","CID_030_Athena_Commando_M_Halloween","CID_690_Athena_Commando_F_Photographer","Character_KelpLinenMagnesium","Character_HeavyRoar","CID_552_Athena_Commando_F_TaxiUpgrade","Character_LemonCartGranite","Character_LeatherKey","Character_GoldenValley","Character_AbstractMirror_Rogue","CID_A_462_Athena_Commando_M_Stamina","Character_SparkleChop","CID_335_Athena_Commando_F_Scrapyard","Character_TwilightSpotShine","Character_SnowKnight_Helm","Character_RoseDust","CID_A_293_Athena_Commando_M_ParallelComic","Character_HerbalFist","Character_FearlessFlightHero","CID_A_316_Athena_Commando_M_Lateral_K8XD9","Character_VoltaicHuntress","CID_832_Athena_Commando_F_AntiLlama","Character_Hitman_Dark","CID_808_Athena_Commando_F_ConstellationSun","CID_A_326_Athena_Commando_M_SharpDresserBlack","Character_GraffitiTon","Character_UpbeatIguana_D","Character_SprocketPoppy_Boat","Character_SnowSoldierFashion","Character_CherryKnot","Character_IceRetreat","CID_166_Athena_Commando_F_Lifeguard","CID_356_Athena_Commando_F_Farmer","CID_A_114_Athena_Commando_F_Believer","Character_TigerRootHype","Character_WealthLambFate","CID_606_Athena_Commando_F_JetSki","CID_805_Athena_Commando_F_PunkDevilSummer","CID_027_Athena_Commando_F","CID_526_Athena_Commando_F_DesertOpsSwamp","CID_993_Athena_Commando_M_TyphoonRobot_2YRGV","CID_075_Athena_Commando_F_Stripe","Character_KeyTracker","CID_120_Athena_Commando_F_Graffiti","Character_PowerFarmer","Character_FlamingoCountry","Character_GrizzlyDemise","CID_195_Athena_Commando_F_Bling","Character_SurgeRaven_Pack","Character_ScrapTunnel","CID_A_286_Athena_Commando_M_Turtleneck","Character_RevoltCrush","CID_922_Athena_Commando_M_ParcelPrank","Character_SunBurst","Character_RoseDepth_Seed","Character_VileSting_Crude","CID_084_Athena_Commando_M_Assassin","Character_SpeedDialBattle","Character_FlameBride","CID_A_250_Athena_Commando_F_ZombieElastic_B","CID_683_Athena_Commando_F_TigerFashion","CID_483_Athena_Commando_F_GraffitiRemix","CID_691_Athena_Commando_F_TNTina","CID_843_Athena_Commando_M_HightowerTomato_Casual","Character_DimeBlanketGrace","CID_440_Athena_Commando_F_BullseyeGreenPlastic","Character_VitalInventor","CID_703_Athena_Commando_M_Cyclone","CID_A_229_Athena_Commando_F_DisguiseBlack","CID_137_Athena_Commando_F_StreetBasketball","CID_278_Athena_Commando_M_Yeti","CID_472_Athena_Commando_F_CyberKarate","CID_A_369_Athena_Commando_F_CyberArmor","CID_A_460_Athena_Commando_F_SunBeam","Character_DenimEquip_Stock","Character_ClaimReflect","Character_DryerPawn","Character_RoyalAngst_Tote","CID_888_Athena_Commando_F_ChOneBanshee","Character_RankedTrooper","CID_A_477_Athena_Commando_F_Handlebar","Character_ManicCarnival_Ring","CID_751_Athena_Commando_F_NeonCatSpy","Character_UpbeatIguana_C","Character_SplitSundae_Cherry","Character_MoosePorch_Math","CID_575_Athena_Commando_F_BulletBlue","CID_290_Athena_Commando_F_BlueBadass","Character_PolkaSkate","Character_NoiseClueGust","CID_106_Athena_Commando_F_Taxi","Character_CommandoSpy","CID_214_Athena_Commando_F_FootballReferee","CID_188_Athena_Commando_F_StreetRacerWhite","CID_206_Athena_Commando_M_Bling","CID_757_Athena_Commando_F_WildCat","CID_A_047_Athena_Commando_F_Windwalker","Character_WeepingWoodsFestive","CID_478_Athena_Commando_F_WorldCup","Character_RadarDigitOrtho","CID_749_Athena_Commando_F_GraffitiAssassin","Character_HangSpec_Screech","Character_WaltzScout","Character_BlowWire","CID_625_Athena_Commando_F_PinkTrooper","Character_LazyLizzChip","Character_EvokeFind"];
+let riftOutfits = new Map(bundledRiftIds.map(id=>[keyFor(id),id]));
 function turnViews(item) {
   if (item?.type !== 'outfit') return [];
   const views = [];
   if (turntables.has(item.key)) views.push('video');
+  if (riftOutfits.has(item.key)) views.push('rift');
   if (outfitModels.has(item.key)) views.push('model');
   if (recordingFor(item)) {
     views.push('recording');
@@ -6615,7 +6660,7 @@ function turnViews(item) {
 const hasTurn = item => turnViews(item).length > 0;
 function turnLabel(item,compact=false) {
   const views = turnViews(item);
-  const rotating = views.includes('video') || views.includes('model');
+  const rotating = views.includes('video') || views.includes('rift') || views.includes('model');
   if(!rotating && recordingFor(item)?.collection) return compact ? icon('play')+'Набор' : 'Обзор набора F1 Racers';
   if (compact) return rotating ? icon('rotate') + '360°' : icon('play') + 'Обзор';
   return rotating ? 'Обзор 360°' : 'Запись из игры';
@@ -6628,7 +6673,7 @@ function updateTurnAction() {
   const view = views[0];
   action.disabled = !view;
   const loading = checkingOutfit.has(item.key)||['idle','loading','refreshing'].includes(state.catalogStatus);
-  action.innerHTML = view ? icon(views.includes('model') || views.includes('video') ? 'rotate' : 'play') + turnLabel(item)
+  action.innerHTML = view ? icon(views.some(v=>v==='model'||v==='video'||v==='rift') ? 'rotate' : 'play') + turnLabel(item)
     : loading ? icon('rotate') + 'Ищем обзор…'
     : icon('rotate') + '<span>Обзор недоступен<small>Нет подходящего видео или модели</small></span>';
 }
@@ -6871,6 +6916,23 @@ function showTurnView(view) {
   triedViews.add(view);
   setTurnModes(views,view);
   turnMessage.textContent = 'Загружаем обзор…';
+  if(view==='rift') {
+    const id=riftOutfits.get(item.key);
+    if(!id||item.type!=='outfit'||keyFor(id)!==item.key)return turnFailure(session);
+    turnPanel.classList.add('model-view');
+    turnHint.hidden=false;
+    turnHint.innerHTML='Потяни, чтобы повернуть<small>RiftForge</small>';
+    const frame=document.createElement('iframe');
+    frame.title='RiftForge · '+item.name;
+    frame.allow="fullscreen; autoplay 'none'";
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    frame.src='https://riftforge.co.uk/?outfit='+encodeURIComponent(id)+'&intro=0&embed=1';
+    frame.onerror=()=>turnFailure(session);
+    frame.onload=()=>{if(session===turnSession){clearTimeout(turnTimer);turnMessage.textContent=''}};
+    turnTimer=setTimeout(()=>turnFailure(session),25000);
+    turnStage.append(frame);
+    return;
+  }
   if (view === 'model') return openModel(item,session);
   if (view === 'recording') return openRecording(item,session);
   turnHint.textContent = 'Потяни влево или вправо, чтобы повернуть скин';
@@ -9573,7 +9635,7 @@ function glide(node,from,to,ms){
 function dissolve(node,dir=1){
  const parent=node.parentElement;
  parent.querySelectorAll(':scope > .afterimage').forEach(el=>el.remove());
- if(!cacaoMotionEnabled()||!node.clientWidth||!node.querySelector('img.visible'))return;
+ if(!cacaoMotionEnabled()||node.classList.contains('spinning')||!node.clientWidth||!node.querySelector('img.visible'))return;
  const prev=document.createElement('div');
  const rect=node.getBoundingClientRect(),outer=parent.getBoundingClientRect();
 
@@ -9765,6 +9827,7 @@ function enhanceDetail(item,offer){
  if(!node)return;
  detailNode=node;
  node.classList.add('focus-art');
+ watchSpin(node,item);
  const match=offer?.key===item.key?offer:item;
  drawArtwork(node,{...item,cardRender:match.cardRender||item.cardRender,image:item.image||match.image});
 }
@@ -9936,6 +9999,7 @@ function highlight(item){
   const part=choices[k];
   dissolve(stand);
   drawArtwork(stand,k?directOffer(part)||part:part);
+  watchSpin(stand,part);
   glide($('#caption'),{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'},175);
   $('#caption').textContent=part.name;$('#caption').title=part.name;
   const own=k?directOffer(part):null;
@@ -9964,6 +10028,129 @@ function syncPreview(item){
  $('#pin').setAttribute('aria-pressed',String(saved));
  $('#pin').innerHTML=icon('heart')+(saved?'В избранном':'В избранное');
 }
+// Only mount one verified outfit turntable. The shop artwork stays in place until playback starts.
+const spinItems = new WeakMap();
+let spinHost, spinTimer, spinVideo;
+let inlineRift;
+function stopInlineSpin() {
+  inlineRift?.remove();
+  inlineRift=null;
+  spinHost?.classList.remove('rift-live');
+  clearTimeout(spinTimer);
+  spinHost?.classList.remove('spinning');
+  spinHost = null;
+  const v = spinVideo;
+  spinVideo = null;
+  if (!v) return;
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+  v.remove();
+}
+function updateInlineSpin() {
+  const host = document.hidden || !turnPanel.hidden ? null :
+    $('#detail').open ? detailNode : !floor.hidden && !narrow.matches ? stand : null;
+  const item = spinItems.get(host);
+  const id = item && riftOutfits.get(item.key);
+  const model = id && item.type==='outfit' && keyFor(id)===item.key && !turntables.has(item.key);
+  if (!host || !item || !host.isConnected || item.type !== 'outfit' || (!model && !turntables.has(item.key))) {
+    stopInlineSpin();
+    return;
+  }
+  if (spinHost === host && (!spinVideo || spinVideo.parentNode === host)) return;
+  stopInlineSpin();
+  spinHost = host;
+  if (model) {
+    spinTimer = setTimeout(()=>{
+      if(spinHost!==host || !host.isConnected || !host.clientWidth) return stopInlineSpin();
+      const f=inlineRift=document.createElement('iframe');
+      f.title='3D · '+item.name+' · RiftForge';
+      f.className='inline-rift';
+      f.allow="autoplay 'none'";
+      f.referrerPolicy='strict-origin-when-cross-origin';
+      f.src='https://riftforge.co.uk/?outfit='+encodeURIComponent(id)+'&intro=0&embed=1';
+      f.onload=()=>{if(inlineRift===f){clearTimeout(spinTimer);host.classList.add('rift-live')}};
+      f.onerror=()=>{if(inlineRift===f)stopInlineSpin()};
+      spinTimer=setTimeout(()=>{if(inlineRift===f)stopInlineSpin()},18000);
+      host.append(f);
+    },650);
+    return;
+  }
+  spinTimer = setTimeout(() => {
+    if (!host.isConnected || !host.clientWidth || spinHost !== host) return stopInlineSpin();
+    const v = document.createElement('video');
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints > 1 || /Version\/.+Safari/.test(navigator.userAgent)));
+    const ext = apple ? '.mp4' : '.webm';
+    const src = turntables.get(item.key).find(url => url.endsWith(ext));
+    if (!src || !v.canPlayType(apple ? 'video/mp4; codecs="hvc1"' : 'video/webm; codecs="vp9"')) return;
+    spinVideo = v;
+    v.className = 'inline-spin';
+    v.muted = v.defaultMuted = v.playsInline = v.loop = v.disablePictureInPicture = true;
+    v.tabIndex = -1;
+    v.title = 'Потяни, чтобы повернуть. Нажми для паузы или продолжения';
+    v.setAttribute('aria-label', item.name + '. ' + v.title);
+    const fail = () => { if (spinVideo === v) stopInlineSpin(); };
+    const play = () => v.play().catch(err => { if (err.name !== 'AbortError') fail(); });
+    v.onerror = fail;
+    v.onplaying = () => {
+      if (spinVideo !== v || host !== spinHost) return;
+      clearTimeout(spinTimer);
+      if (!Number.isFinite(v.duration) || v.duration <= 0) return fail();
+      v.tabIndex = 0;
+      host.classList.add('spinning');
+    };
+    let drag;
+    v.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      drag = { id:e.pointerId, x:e.clientX, start:v.currentTime, paused:v.paused };
+      v.setPointerCapture(e.pointerId);
+      v.pause();
+    };
+    v.onpointermove = e => {
+      if (drag?.id !== e.pointerId) return;
+      const dx = drag.x - e.clientX;
+      if (!drag.moved && Math.abs(dx) < 4) return;
+      drag.moved = true;
+      const t = drag.start / v.duration + dx / Math.min(host.clientWidth,host.clientHeight);
+      v.currentTime = (t - Math.floor(t)) * v.duration;
+    };
+    v.onpointerup = e => {
+      if (drag?.id !== e.pointerId) return;
+      if (!drag.moved && drag.paused) play();
+      drag = null;
+    };
+    v.onlostpointercapture = e => {
+      if (drag?.id !== e.pointerId) return;
+      if (!drag.paused) play();
+      drag = null;
+    };
+    v.onkeydown = e => {
+      if ([' ', 'Enter'].includes(e.key)) v.paused ? play() : v.pause();
+      else if (['ArrowRight','ArrowLeft'].includes(e.key)) {
+        v.pause();
+        v.currentTime = (v.currentTime + v.duration * (e.key === 'ArrowRight' ? 1.04 : .96)) % v.duration;
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    host.append(v);
+    spinTimer = setTimeout(fail, 11000);
+    v.src = src;
+    play();
+  }, 300);
+}
+function watchSpin(host, item) {
+  if (spinHost === host) stopInlineSpin();
+  spinItems.set(host, item);
+  updateInlineSpin();
+}
+const spinObserver = new MutationObserver(updateInlineSpin);
+for (const el of [floor, $('#detail'), turnPanel])
+  spinObserver.observe(el, { attributes:true, attributeFilter:['open','hidden'] });
+document.addEventListener('visibilitychange', updateInlineSpin);
+narrow.addEventListener('change', updateInlineSpin);
+
 function moveShelf(dir){
  if(!book[atPage+dir])return;
  drawer(false);selectedRef='';paintPage(atPage+dir);
@@ -10116,6 +10303,36 @@ async function runLaunch(){
  dismissIntro();
 }
 runLaunch().catch(dismissIntro);
+// The embedded IDs keep the viewer available if the daily feed is unreachable.
+if(location.protocol==='https:' || location.protocol==='http:'){
+  const feed='https://raw.githubusercontent.com/cool3ma/nutella-shop/outfit-views/outfits.json';
+  let lastCheck=0, version=0, busy=false;
+  async function syncViews(){
+    if(document.hidden || busy || Date.now()-lastCheck<15*60000) return;
+    busy=true;
+    try {
+      const response=await fetch(feed,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(10000)});
+      if(!response.ok) return;
+      const data=await response.json();
+      if(data.version!==1 || !Number.isSafeInteger(data.checked) || data.checked<=version ||
+        !Array.isArray(data.ids) || data.ids.length<450 || data.ids.length>10000 ||
+        !data.ids.every(id=>typeof id==='string' && /^[a-z0-9_-]{1,140}$/i.test(id))) return;
+      const incoming=new Map(data.ids.map(id=>[keyFor(id),id]));
+      if(incoming.size!==data.ids.length ||
+        bundledRiftIds.filter(id=>incoming.has(keyFor(id))).length<bundledRiftIds.length*0.94) return;
+      if(incoming.size!==riftOutfits.size || data.ids.some(id=>riftOutfits.get(keyFor(id))!==id)){
+        riftOutfits=incoming;
+        updateTurnButtons();
+        updateInlineSpin();
+      }
+      version=data.checked;
+    } catch { /* The previous list stays available. */ }
+    finally { busy=false; lastCheck=Date.now(); }
+  }
+  syncViews();
+  setInterval(syncViews,16*60000);
+  document.addEventListener('visibilitychange',syncViews);
+}
 </script>
 </body>
 </html>

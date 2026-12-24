@@ -1,0 +1,62 @@
+name: Daily outfit previews
+on:
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/outfit-previews.yml'
+      - '.github/outfits/**'
+
+concurrency:
+  group: outfit-previews
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Test matching and rejection of incomplete data
+        run: node --test .github/outfits/sync.test.cjs
+      - name: Read the last published list
+        id: previous
+        run: |
+          refs=$(git ls-remote origin refs/heads/outfit-views)
+          if [[ -n "$refs" ]]; then
+            git fetch --depth=1 origin refs/heads/outfit-views
+            git show FETCH_HEAD:outfits.json > "$RUNNER_TEMP/previous.json"
+            echo "parent=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check RiftForge against the Fortnite catalog
+        id: check
+        run: |
+          for delay in 0 25 75; do
+            sleep "$delay"
+            if node .github/outfits/sync.cjs "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/outfits.json"; then
+              if [[ -f "$RUNNER_TEMP/outfits.json" ]]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Publish only changed IDs
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PARENT: ${{ steps.previous.outputs.parent }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          blob=$(git hash-object -w "$RUNNER_TEMP/outfits.json")
+          tree=$(printf '100644 blob %s\toutfits.json\n' "$blob" | git mktree)
+          parents=()
+          if [[ -n "$PARENT" ]]; then parents=(-p "$PARENT"); fi
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m "Update outfit previews for $(date -u +%F)")
+          git -c credential.helper='!gh auth git-credential' push origin "$commit:refs/heads/outfit-views"

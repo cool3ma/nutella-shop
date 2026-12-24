@@ -18,7 +18,7 @@ Search by English or Russian name, or by item ID. Cards show the last known pric
 
 Open a card to see when the item appeared and how long it stayed. Select a date range to highlight it. The history includes bundle appearances.
 
-Some outfits have a video or a 360° preview. Drag with a mouse or finger to rotate the model.
+For outfits with a 360° preview, drag with your mouse or finger to rotate the model. The RiftForge list updates daily.
 
 ## Return alerts
 
@@ -31,6 +31,6 @@ Favorites are stored in your browser and sync automatically. Linking another bro
 
 [Fortnite-API](https://fortnite-api.com/) · [9NTY](https://9ntyapi.com/developers) · [Fortnite Datamining](https://github.com/Fortnite-Datamining/Fortnite-Datamining#derived-data) · [itemshop.gg](https://itemshop.gg/fortnite) · [Fortnite Wiki](https://fortnite.weirdgloop.org/)
 
-Previews use Epic videos via [FN Api](https://fn-api.cc/docs), in-game footage on YouTube and community models on [Sketchfab](https://sketchfab.com/). Model poses and outfit styles may vary.
+Previews use Epic videos via [FN Api](https://fn-api.cc/docs), in-game footage on YouTube and models from [RiftForge](https://riftforge.co.uk/outfits/) and [Sketchfab](https://sketchfab.com/). Model poses and outfit styles may vary.
 
 </details>

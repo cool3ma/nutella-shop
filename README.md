@@ -18,7 +18,7 @@
 
 Открой карточку, чтобы посмотреть даты и длительность продаж. Нажми на период, чтобы выделить его. В истории учитываются и появления в комплектах.
 
-У части скинов есть видео или обзор 360°. Поворачивай модель мышью или пальцем.
+Если у скина есть обзор 360°, потяни мышью или пальцем, чтобы его повернуть. Список моделей RiftForge обновляется ежедневно.
 
 ## Когда скин вернётся
 
@@ -31,6 +31,6 @@
 
 [Fortnite-API](https://fortnite-api.com/) · [9NTY](https://9ntyapi.com/developers) · [Fortnite Datamining](https://github.com/Fortnite-Datamining/Fortnite-Datamining#derived-data) · [itemshop.gg](https://itemshop.gg/fortnite) · [Fortnite Wiki](https://fortnite.weirdgloop.org/)
 
-В обзорах используются ролики Epic через [FN Api](https://fn-api.cc/docs), записи из игры на YouTube и модели сообщества на [Sketchfab](https://sketchfab.com/). У моделей могут отличаться поза и стиль костюма.
+В обзорах используются ролики Epic через [FN Api](https://fn-api.cc/docs), записи из игры на YouTube и модели с [RiftForge](https://riftforge.co.uk/outfits/) и [Sketchfab](https://sketchfab.com/). У моделей могут отличаться поза и стиль костюма.
 
 </details>
