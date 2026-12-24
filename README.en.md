@@ -1,28 +1,30 @@
 # Nutella Shop
 
-[**Open the shop**](https://cool3ma.github.io/nutella-shop/) · [Favorites](https://cool3ma.github.io/nutella-shop/#saved) · [Telegram bot](https://t.me/NutellaTracker_bot) · [Русский](README.md)
+[**Shop**](https://cool3ma.github.io/nutella-shop/) · [Catalog](https://cool3ma.github.io/nutella-shop/#catalog) · [Favorites](https://cool3ma.github.io/nutella-shop/#saved) · [Telegram](https://t.me/NutellaTracker_bot) · [Русский](README.md)
 
-Check today’s Fortnite Item Shop, see what each item costs and find out when it last appeared. The site and Telegram bot are in Russian.
+Check today’s Fortnite Item Shop, prices and departure dates without launching the game. The site and Telegram bot are in Russian.
 
-[![Today’s Fortnite Item Shop with outfits, bundles and prices in V-Bucks](https://raw.githubusercontent.com/cool3ma/nutella-shop/shop-preview/shop.jpg)](https://cool3ma.github.io/nutella-shop/)
+[![Today’s Fortnite Item Shop with V-Bucks prices in Nutella Shop](https://raw.githubusercontent.com/cool3ma/nutella-shop/shop-preview/shop.jpg)](https://cool3ma.github.io/nutella-shop/)
 
-## Catalog
+## Browse the shop
 
-Search by English or Russian name, or by item ID. More items load as you scroll.
+Use the mouse wheel or the ← → keys to turn pages. On mobile, swipe left or right across the cards. Select a section title to jump to another collection.
 
-Cards show the last known price in V-Bucks for each individual item. The label **В составе комплекта** means the price is for the whole bundle. Shop history includes days when the item appeared in a bundle.
+Hover over a card for a larger preview. Select a thumbnail to inspect an item in a bundle.
 
-- **360°** — drag or swipe to rotate the outfit.
-- **Обзор** (Preview) — watch in-game footage right on the card.
-- **Набор** (Bundle) — watch a single video covering several outfits.
+## Catalog and shop history
 
-## Get an alert when an outfit returns
+Search by English or Russian name, or by item ID. Cards show the last known price. Bundle-only offers are marked separately.
 
-Tap **♡** on the item. In [Favorites](https://cool3ma.github.io/nutella-shop/#saved), choose **Подключить** (Connect) → **Открыть бота** (Open bot), then tap **Start** in Telegram.
+Open a card to see when the item appeared and how long it stayed. Select a date range to highlight it. The history includes bundle appearances.
 
-You can close the site. When the item returns, the bot sends its price and, if available, the date it leaves the shop.
+Some outfits have a video or a 360° preview. Drag with a mouse or finger to rotate the model.
 
-Favorites are stored in your browser. Changes sync automatically. Linking another browser switches the bot to that browser’s list.
+## Return alerts
+
+Save an item to [Favorites](https://cool3ma.github.io/nutella-shop/#saved). Select **Подключить** (Connect) → **Открыть бота** (Open bot), then tap **Start** in Telegram. When the item returns, the bot sends its price and departure date if available. You can close the site.
+
+Favorites are stored in your browser and sync automatically. Linking another browser switches the bot to that browser’s list.
 
 <details>
 <summary>Sources</summary>
