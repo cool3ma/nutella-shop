@@ -2,27 +2,27 @@
 
 [**Shop**](https://cool3ma.github.io/nutella-shop/) · [Catalog](https://cool3ma.github.io/nutella-shop/#catalog) · [Favorites](https://cool3ma.github.io/nutella-shop/#saved) · [Telegram](https://t.me/NutellaTracker_bot) · [Русский](README.md)
 
-Check today’s Fortnite Item Shop, prices and departure dates without launching the game. The site and Telegram bot are in Russian.
+Browse today’s Fortnite Item Shop, check V-Bucks prices and see when items leave without launching the game. The site and Telegram bot are in Russian.
 
 [![Today’s Fortnite Item Shop with V-Bucks prices in Nutella Shop](https://raw.githubusercontent.com/cool3ma/nutella-shop/shop-preview/shop.jpg)](https://cool3ma.github.io/nutella-shop/)
 
-## Browse the shop
+## Today’s shop
 
-Use the mouse wheel or the ← → keys to turn pages. On mobile, swipe left or right across the cards. Select a section title to jump to another collection.
+Select the section name in the banner to find a collection by name or by an item in it. Browse with the mouse wheel, the ← → keys or a swipe.
 
-Hover over a card for a larger preview. Select a thumbnail to inspect an item in a bundle.
+On desktop, hover over a card for a larger preview. Select a thumbnail below a bundle to inspect an individual item.
 
 ## Catalog and shop history
 
-Search by English or Russian name, or by item ID. Cards show the last known price. Bundle-only offers are marked separately.
+Press **/** to search by English or Russian name, or by item ID. Cards show the last known price of the individual item. Bundle-only items are marked separately.
 
-Open a card to see when the item appeared and how long it stayed. Select a date range to highlight it. The history includes bundle appearances.
+Open an item and select **Все периоды** (All dates) for its full shop history, including bundle appearances. Where available, select **Обзор 360°** (360° preview) and drag to rotate the outfit.
 
-For outfits with a 360° preview, drag with your mouse or finger to rotate the model. The RiftForge list updates daily.
+## Telegram alerts
 
-## Return alerts
+Save an item to [Favorites](https://cool3ma.github.io/nutella-shop/#saved) and select **Уведомления** (Alerts) in the header. On mobile, tap the bell with the Telegram icon. Choose **Подключить** (Connect) → **Открыть бота** (Open bot), then tap **Start** in Telegram.
 
-Save an item to [Favorites](https://cool3ma.github.io/nutella-shop/#saved). Select **Подключить** (Connect) → **Открыть бота** (Open bot), then tap **Start** in Telegram. When the item returns, the bot sends its price and departure date if available. You can close the site.
+When the item returns, the bot sends its price and departure date if available. You can close the site.
 
 Favorites are stored in your browser and sync automatically. Linking another browser switches the bot to that browser’s list.
 

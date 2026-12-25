@@ -1,13 +1,6 @@
-name: Daily outfit previews
+name: Outfit previews (manual)
 on:
-  schedule:
-    - cron: '37 2 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/outfit-previews.yml'
-      - '.github/outfits/**'
 
 concurrency:
   group: outfit-previews
